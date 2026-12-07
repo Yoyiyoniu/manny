@@ -1,0 +1,26 @@
+[package]
+name = "skills-manager"
+version = "0.1.0"
+edition = "2024"
+description = "TUI to list, inspect and enable/disable skills, plugins, subagents and commands of Claude Code, OpenCode and Cursor"
+license = "UNLICENSED"
+repository = "https://github.com/Yoyiyoniu/skills-manager"
+publish = false
+
+# publish = false oculta el binario a dist; esto lo vuelve a incluir.
+[package.metadata.dist]
+dist = true
+
+[dependencies]
+crossterm = "0.29.0"
+jsonc-parser = { version = "0.34.2", features = ["cst"] }
+ratatui = "0.30.2"
+yaml-rust2 = "0.13.2"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
