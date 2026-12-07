@@ -1,21 +1,38 @@
-# manny
+![manny listing 240 skills across Claude Code, OpenCode and Cursor, with the detail of agent-browser](https://raw.githubusercontent.com/Yoyiyoniu/manny/main/assets/shot.png)
 
-A terminal UI to see and switch the skills, plugins, subagents and slash commands that
-Claude Code, OpenCode and Cursor load, globally and for the current project.
+<h1 align="center">Manny</h1>
 
-Disabling never deletes anything: the item is moved to a `.disabled/` folder next to its
-agent, and enabling moves it back.
+<p align="center">
+  See and switch every skill, plugin, subagent and slash command that Claude Code,
+  OpenCode and Cursor load, from one terminal screen.
+</p>
 
-## Run
+- One list for the three agents, globally (`~`) and for the current project.
+- Shows which agents load each item, through which folder, and whether it is on or off.
+- Disabling never deletes anything: the item moves to a `.disabled/` folder next to its
+  agent, and enabling moves it back.
+- Symlinked skills shared between agents move together, all or nothing.
+- Config files (`settings.json`, `opencode.json(c)`) are edited in place, keeping
+  comments and formatting.
+
+## Install
+
+```sh
+npm install -g @yoyiyoniu/manny
+manny
+```
+
+Or run it once without installing:
 
 ```sh
 npx @yoyiyoniu/manny
 bunx @yoyiyoniu/manny
-npm install -g @yoyiyoniu/manny   # then: manny
 ```
 
-Linux only (x86_64 and aarch64, static musl binaries). The UI uses a GitHub Dark theme
-with its own background, so it needs a terminal with 24-bit color.
+Requirements: Linux on x86_64 or aarch64 (the package ships static musl binaries) and a
+terminal with 24-bit color, since the UI draws its own GitHub Dark background.
+
+## Usage
 
 ```
 manny [--project <path>]
@@ -72,83 +89,3 @@ Each tab also shows what that agent reads from other folders, tagged `via .claud
 `via .agents` or `via .codex`: OpenCode reads `.claude/skills` and `.agents/skills`;
 Cursor reads `.agents/skills`, `.claude/skills`, `.codex/skills` and `.claude/agents`.
 OpenCode V1 singular folders (`skill/`, `agent/`, `command/`) are not scanned.
-
-## How enabling and disabling works
-
-- **Files and folders** move from `<base>/<path>` to `<base>/.disabled/<path>`, where the
-  base is `.claude`, `.config/opencode` (`.opencode` in a project), `.cursor`, `.agents`
-  or `.codex`. A plain rename: contents, permissions and symlink text stay as they are.
-- **Shared skills.** When a skill is a symlink (for example `~/.claude/skills/x` →
-  `~/.agents/skills/x`), the real folder and every symlink pointing to it move together,
-  so the skill is turned off in every agent. A real folder outside those bases is not
-  moved, only the links.
-- **All or nothing.** If any move would overwrite something, nothing moves and the
-  status bar shows both paths. If a move fails halfway, the earlier moves are undone.
-- **Claude Code plugins** are switched in `enabledPlugins` of the settings file of their
-  install scope: `~/.claude/settings.json` (user), `.claude/settings.json` (project) or
-  `.claude/settings.local.json` (local). Precedence is local > project > user, so if a
-  higher file still enables the plugin the status bar says which one.
-- **OpenCode plugins** declared in `opencode.json(c)` are switched by adding or removing
-  a `"-<id>"` entry in its `plugins` array.
-- Config files are edited in place: only the changed value is touched, comments and
-  formatting stay.
-
-## Deleting
-
-`Delete` always asks first, listing every path or config file it will change.
-
-- **Files and folders** go to the system trash (`$XDG_DATA_HOME/Trash`, by default
-  `~/.local/share/Trash`), so your file manager can restore them. A shared skill goes
-  with its whole group: the real folder and every symlink to it. Its entry in
-  `~/.agents/.skill-lock.json` is left as is.
-- **Claude Code plugins** are removed from `installed_plugins.json` and from
-  `enabledPlugins` of their scope's settings file. The cached `installPath` folder stays.
-- **OpenCode plugins** declared in `opencode.json(c)` lose their `<id>` and `-<id>`
-  entries.
-- Items inside a plugin can only go together with their plugin. If moving one path to
-  the trash fails, the ones already moved are put back.
-
-### Things to know
-
-- `npx skills update` may reinstall into `~/.agents/skills` a skill you disabled, because
-  its lock file still lists it. Enabling it again then reports a conflict and moves
-  nothing; remove one of the two copies by hand.
-- Cursor may re-download a plugin from `plugins/cache` that you disabled. Cursor has no
-  file-based switch for plugins.
-
-## Development
-
-```sh
-cargo test
-cargo clippy --all-targets -- -D warnings
-cargo run -- --project /path/to/repo
-```
-
-### Code layout
-
-- Submodules use `foo.rs` + `foo/`, never `mod.rs`.
-- Unit tests go in one file per feature, `foo/tests/<feature>.test.rs`. `foo/tests.rs` is the index: it declares each file with `#[path = "tests/<feature>.test.rs"] mod <feature>;` and holds the module's helpers. Fixtures shared across modules live in `src/fixtures.rs`.
-- Items in each file go in this order: `mod`, `use`, `const`, types, `impl`, `pub fn`, private `fn`, `mod tests`.
-- Don't add comments. Names should make the code clear on their own.
-- `cargo fmt` uses `rustfmt.toml` (140 columns). Lints are in `Cargo.toml` (`[lints]`) and `clippy.toml`.
-
-### Adding an agent
-
-Everything an agent scans is described in `src/agents/<agent>.rs` as an `AgentDef`: its base folders, the folders it reads (`Location::own` for its own base, `Location::shared` for one it shares with other agents) and its plugin scanner.
-
-1. In `src/model.rs`, add the variant to `Agent`, to `Agent::ALL` and to `label`.
-2. Create `src/agents/<agent>.rs` with `pub const <AGENT>: AgentDef`.
-3. Add it to `REGISTRY` in `src/agents.rs`.
-
-## Release
-
-Releases are built by [cargo-dist](https://github.com/axodotdev/cargo-dist)
-(`dist-workspace.toml`, `.github/workflows/release.yml`).
-
-1. Set `version` in `Cargo.toml`, commit and push.
-2. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`.
-3. CI builds both targets, creates the GitHub Release and publishes
-   `@yoyiyoniu/manny` to npm with the `NPM_TOKEN` repository secret.
-
-A tag that does not match the `Cargo.toml` version fails without publishing. To check the
-plan locally: `dist plan --tag v0.1.0`.
