@@ -26,11 +26,12 @@ pub fn symlink(target: &str, link: &Path) {
     std::os::unix::fs::symlink(target, link).unwrap();
     #[cfg(windows)]
     {
-        let resolved = link.parent().unwrap().join(target);
+        let target = target.replace('/', r"\");
+        let resolved = link.parent().unwrap().join(&target);
         let r = if resolved.is_file() {
-            std::os::windows::fs::symlink_file(target, link)
+            std::os::windows::fs::symlink_file(&target, link)
         } else {
-            std::os::windows::fs::symlink_dir(target, link)
+            std::os::windows::fs::symlink_dir(&target, link)
         };
         r.unwrap();
     }
