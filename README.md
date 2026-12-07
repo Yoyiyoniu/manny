@@ -1,0 +1,108 @@
+# skills-manager
+
+A terminal UI to see and switch the skills, plugins, subagents and slash commands that
+Claude Code, OpenCode and Cursor load, globally and for the current project.
+
+Disabling never deletes anything: the item is moved to a `.disabled/` folder next to its
+agent, and enabling moves it back.
+
+## Run
+
+```sh
+npx @yoyiyoniu/skills-manager
+bunx @yoyiyoniu/skills-manager
+npm install -g @yoyiyoniu/skills-manager   # then: skills-manager
+```
+
+Linux only (x86_64 and aarch64, static musl binaries).
+
+```
+skills-manager [--project <path>]
+
+  --project <path>  Use <path> as the project root (default: git root of the cwd)
+  -h, --help        Print help
+  -V, --version     Print version
+```
+
+Without `--project`, the project root is the nearest parent folder with `.git`, or the
+current folder. When the project root is your home folder, only global items are listed.
+
+## Keys
+
+| Key | In the list | In the detail panel |
+| --- | --- | --- |
+| `↑` `↓` | Move | Scroll |
+| `Tab` `Shift+Tab` | Next / previous agent | Next / previous agent |
+| `Enter` | Expand a group or plugin, or open the item in `$EDITOR` | |
+| `→` `←` | Focus the detail panel | Back to the list |
+| `Space` | Enable / disable | |
+| `/` | Search all tabs (`Enter` keeps the filter, `Esc` clears it) | |
+| `F5` | Rescan | Rescan |
+| `q` `Ctrl+C` | Quit | Quit |
+
+Plugins and skills shared by several agents ask for confirmation first and list every
+path or config file that will change.
+
+## What it scans
+
+`~` is the global scope (`[G]`), the project root is the project scope (`[P]`).
+
+| Agent | Skills | Subagents | Commands | Plugins |
+| --- | --- | --- | --- | --- |
+| Claude Code | `.claude/skills/<n>/SKILL.md` | `.claude/agents/*.md` | `.claude/commands/**/*.md` | `~/.claude/plugins/installed_plugins.json` |
+| OpenCode | `~/.config/opencode/skills`, `.opencode/skills` | `agents/*.md` | `commands/*.md` | `plugins/*` and the `plugins` array of `opencode.json(c)` |
+| Cursor | `.cursor/skills` | `.cursor/agents/*.md` | `.cursor/commands/*.md` | `.cursor/plugins/local/*`, `.cursor/plugins/cache/<marketplace>/*` |
+
+Each tab also shows what that agent reads from other folders, tagged `via .claude`,
+`via .agents` or `via .codex`: OpenCode reads `.claude/skills` and `.agents/skills`;
+Cursor reads `.agents/skills`, `.claude/skills`, `.codex/skills` and `.claude/agents`.
+OpenCode V1 singular folders (`skill/`, `agent/`, `command/`) are not scanned.
+
+## How enabling and disabling works
+
+- **Files and folders** move from `<base>/<path>` to `<base>/.disabled/<path>`, where the
+  base is `.claude`, `.config/opencode` (`.opencode` in a project), `.cursor`, `.agents`
+  or `.codex`. A plain rename: contents, permissions and symlink text stay as they are.
+- **Shared skills.** When a skill is a symlink (for example `~/.claude/skills/x` →
+  `~/.agents/skills/x`), the real folder and every symlink pointing to it move together,
+  so the skill is turned off in every agent. A real folder outside those bases is not
+  moved, only the links.
+- **All or nothing.** If any move would overwrite something, nothing moves and the
+  status bar shows both paths. If a move fails halfway, the earlier moves are undone.
+- **Claude Code plugins** are switched in `enabledPlugins` of the settings file of their
+  install scope: `~/.claude/settings.json` (user), `.claude/settings.json` (project) or
+  `.claude/settings.local.json` (local). Precedence is local > project > user, so if a
+  higher file still enables the plugin the status bar says which one.
+- **OpenCode plugins** declared in `opencode.json(c)` are switched by adding or removing
+  a `"-<id>"` entry in its `plugins` array.
+- Config files are edited in place: only the changed value is touched, comments and
+  formatting stay.
+
+### Things to know
+
+- `npx skills update` may reinstall into `~/.agents/skills` a skill you disabled, because
+  its lock file still lists it. Enabling it again then reports a conflict and moves
+  nothing; remove one of the two copies by hand.
+- Cursor may re-download a plugin from `plugins/cache` that you disabled. Cursor has no
+  file-based switch for plugins.
+
+## Development
+
+```sh
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo run -- --project /path/to/repo
+```
+
+## Release
+
+Releases are built by [cargo-dist](https://github.com/axodotdev/cargo-dist)
+(`dist-workspace.toml`, `.github/workflows/release.yml`).
+
+1. Set `version` in `Cargo.toml`, commit and push.
+2. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`.
+3. CI builds both targets, creates the GitHub Release and publishes
+   `@yoyiyoniu/skills-manager` to npm with the `NPM_TOKEN` repository secret.
+
+A tag that does not match the `Cargo.toml` version fails without publishing. To check the
+plan locally: `dist plan --tag v0.1.0`.
