@@ -11,6 +11,14 @@ publish = false
 [package.metadata.dist]
 dist = true
 
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
 [dependencies]
 crossterm = "0.29.0"
 jsonc-parser = { version = "0.34.2", features = ["cst"] }
