@@ -85,7 +85,10 @@ impl App {
         }
         let (column, row) = (mouse.column, mouse.row);
         match mouse.kind {
-            MouseEventKind::Moved => self.pointer = self.pointer_at(column, row),
+            MouseEventKind::Moved => {
+                self.pointer = self.pointer_at(column, row);
+                self.focus_at(column, row);
+            }
             MouseEventKind::Down(MouseButton::Left) if self.on_clear_search(column, row) => self.clear_filter(),
             MouseEventKind::Down(MouseButton::Left) => {
                 self.selection = None;
@@ -128,6 +131,18 @@ impl App {
                 .into_iter()
                 .any(|(panel, focus)| panel.contains(at) && self.focus != focus);
         if clickable { CLICK_POINTER } else { DEFAULT_POINTER }
+    }
+
+    fn focus_at(&mut self, column: u16, row: u16) {
+        let at = Position::new(column, row);
+        let [agents, list, detail] = self.panels.get();
+        if agents.contains(at) {
+            self.focus = Focus::Agents;
+        } else if list.contains(at) {
+            self.focus = Focus::List;
+        } else if detail.contains(at) {
+            self.focus = Focus::Detail;
+        }
     }
 
     fn on_clear_search(&self, column: u16, row: u16) -> bool {

@@ -1,6 +1,20 @@
 use super::*;
 
 #[test]
+fn hovering_a_panel_moves_the_focus() {
+    let f = fx();
+    let mut a = app(&f);
+    draw(&a);
+    let [agents, list, detail] = a.panels.get();
+    mouse(&mut a, MouseEventKind::Moved, detail.x + 1, detail.y + 1);
+    assert_eq!(a.focus, Focus::Detail);
+    mouse(&mut a, MouseEventKind::Moved, agents.x + 1, agents.y + 1);
+    assert_eq!(a.focus, Focus::Agents);
+    mouse(&mut a, MouseEventKind::Moved, list.x + 1, list.y + 1);
+    assert_eq!(a.focus, Focus::List);
+}
+
+#[test]
 fn clicking_a_tab_switches_to_it() {
     let f = fx();
     let mut a = app(&f);
