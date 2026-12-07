@@ -99,15 +99,8 @@ impl App {
             self.detail_scroll = if down { self.detail_scroll.saturating_add(step) } else { self.detail_scroll.saturating_sub(step) };
             return;
         }
-        let len = self.rows().len();
-        let offset = self.list_offset.get();
-        if down {
-            self.list_offset.set((offset + WHEEL_STEP).min(len.saturating_sub(self.list_area.get().height as usize)));
-            self.move_to((self.selected + WHEEL_STEP).min(len.saturating_sub(1)));
-        } else {
-            self.list_offset.set(offset.saturating_sub(WHEEL_STEP));
-            self.move_to(self.selected.saturating_sub(WHEEL_STEP));
-        }
+        let last = self.rows().len().saturating_sub(1);
+        self.move_to(if down { (self.selected + WHEEL_STEP).min(last) } else { self.selected.saturating_sub(WHEEL_STEP) });
     }
 
     fn on_normal_key(&mut self, code: KeyCode) {

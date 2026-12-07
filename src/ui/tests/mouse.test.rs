@@ -16,7 +16,7 @@ fn clicking_a_tab_switches_to_it() {
 }
 
 #[test]
-fn wheel_moves_five_rows_and_stops_at_the_bottom() {
+fn going_down_keeps_the_next_five_rows_in_view() {
     let f = fx();
     for n in 0..30 {
         skill(&f.home.join(".claude/skills"), &format!("s{n:02}"));
@@ -26,14 +26,19 @@ fn wheel_moves_five_rows_and_stops_at_the_bottom() {
     let height = a.list_area.get().height as usize;
     let last = a.rows().len() - 1;
 
+    for _ in 0..height {
+        press(&mut a, KeyCode::Down);
+        draw(&a);
+        assert!(a.selected + 5 < a.list_offset.get() + height, "faltan las 5 siguientes bajo la fila {}", a.selected);
+    }
+
     mouse(&mut a, MouseEventKind::ScrollDown, 10, 10);
-    assert_eq!((a.list_offset.get(), a.selected), (5, 5));
+    assert_eq!(a.selected, height + 5);
 
     for _ in 0..10 {
-        draw(&a);
         mouse(&mut a, MouseEventKind::ScrollDown, 10, 10);
+        draw(&a);
     }
-    draw(&a);
     assert_eq!((a.list_offset.get(), a.selected), (last + 1 - height, last));
 
     press(&mut a, KeyCode::Up);

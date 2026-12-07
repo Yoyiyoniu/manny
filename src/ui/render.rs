@@ -19,6 +19,7 @@ use crate::model::{Agent, Item, Kind, Scope, State, Toggle};
 
 pub(super) const HEADER_H: u16 = 3;
 pub(super) const TABS_H: u16 = 2;
+const SCROLL_PADDING: usize = 5;
 
 impl App {
     pub fn render(&self, f: &mut Frame) {
@@ -145,7 +146,8 @@ impl App {
             .block(self.panel(focused))
             .highlight_style(Style::new().bg(RAISED))
             .highlight_symbol(Line::from(bar))
-            .highlight_spacing(HighlightSpacing::Always);
+            .highlight_spacing(HighlightSpacing::Always)
+            .scroll_padding(SCROLL_PADDING);
         let mut state = ListState::default().with_selected(Some(self.selected)).with_offset(self.list_offset.get());
         f.render_stateful_widget(list, area, &mut state);
         self.list_offset.set(state.offset());
