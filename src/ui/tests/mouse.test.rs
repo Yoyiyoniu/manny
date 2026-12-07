@@ -51,7 +51,7 @@ fn clicking_a_row_selects_it_and_clicking_a_header_folds_it() {
     let Rect { x, y: top, .. } = a.list_area.get();
 
     mouse(&mut a, MouseEventKind::Down(MouseButton::Left), x + 5, top + 1);
-    assert_eq!(a.item_at(a.rows().get(a.selected).copied()).map(|i| i.name.as_str()), Some("tdd"));
+    assert_eq!(a.groups[selected_group(&a)].name, "tdd");
 
     mouse(&mut a, MouseEventKind::Down(MouseButton::Left), x + 5, top);
     assert_eq!(a.selected, 0);

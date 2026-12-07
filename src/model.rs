@@ -115,6 +115,13 @@ impl Scope {
             Scope::Project => "[P]",
         }
     }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Scope::Global => "global",
+            Scope::Project => "project",
+        }
+    }
 }
 
 /// `~/x` en lugar de `/home/u/x`, para mensajes y detalle.

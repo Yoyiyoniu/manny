@@ -1,17 +1,20 @@
 use super::*;
 
 #[test]
-fn disabled_shared_row_is_dimmed_with_via_tag() {
+fn disabled_shared_row_is_dimmed_and_detail_lists_the_via() {
     let f = fx();
     skill(&f.home.join(".agents/.disabled/skills"), "remotion");
     let mut a = app(&f);
     a.tab = 3;
+    select(&mut a, "remotion");
     let b = draw(&a);
     let s = screen(&a);
-    let y = s.lines().position(|l| l.contains("○ remotion [G] via .agents")).expect(&s);
+    let y = s.lines().position(|l| l.contains("○ remotion [G]")).expect(&s);
     let x = s.lines().nth(y).unwrap().find("remotion").unwrap();
     let x = s.lines().nth(y).unwrap()[..x].chars().count() as u16;
     assert!(b[(x, y as u16)].modifier.contains(Modifier::DIM));
+    press(&mut a, KeyCode::Right);
+    assert!(screen(&a).contains("via .agents"), "{}", screen(&a));
 }
 
 #[test]
@@ -42,7 +45,7 @@ fn tab_cycles_and_focus_moves_to_detail() {
     let sel = a.selected;
     press(&mut a, KeyCode::Right);
     press(&mut a, KeyCode::Down);
-    assert_eq!((a.focus, a.detail_scroll, a.selected), (Focus::Detail, 1, sel));
+    assert_eq!((a.focus, a.detail_sel, a.selected), (Focus::Detail, 1, sel));
     press(&mut a, KeyCode::Left);
     assert_eq!(a.focus, Focus::List);
     press(&mut a, KeyCode::Left);
@@ -54,11 +57,13 @@ fn tab_cycles_and_focus_moves_to_detail() {
 }
 
 #[test]
-fn enter_on_an_item_requests_the_editor() {
+fn enter_opens_the_detail_and_then_the_editor() {
     let f = fx();
     skill(&f.home.join(".claude/skills"), "tdd");
     let mut a = app(&f);
     select(&mut a, "tdd");
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.focus, Focus::Detail);
     press(&mut a, KeyCode::Enter);
     assert_eq!(a.open, Some(f.home.join(".claude/skills/tdd/SKILL.md")));
 }

@@ -1,17 +1,19 @@
 use super::*;
 
 #[test]
-fn space_toggles_simple_items_immediately_and_keeps_selection() {
+fn space_opens_the_agents_panel_and_toggles_the_selected_location() {
     let f = fx();
     write(&f.home.join(".claude/agents/reviewer.md"), "");
     let mut a = app(&f);
     a.collapsed.clear();
     select(&mut a, "reviewer");
     press(&mut a, KeyCode::Char(' '));
+    assert_eq!((a.focus, a.mode.clone()), (Focus::Detail, Mode::Normal));
+    press(&mut a, KeyCode::Char(' '));
     assert_eq!(a.mode, Mode::Normal);
     assert!(f.home.join(".claude/.disabled/agents/reviewer.md").is_file());
-    let Row::Item(i) = a.rows()[a.selected] else { panic!() };
-    assert_eq!((a.items[i].name.as_str(), a.items[i].state), ("reviewer", State::Disabled));
+    let m = a.members(&a.groups[selected_group(&a)])[0];
+    assert_eq!((a.items[m].name.as_str(), a.items[m].state), ("reviewer", State::Disabled));
 }
 
 #[test]
@@ -22,6 +24,7 @@ fn shared_skill_asks_for_confirmation() {
     symlink("../../.agents/skills/find-skills", &f.home.join(".cursor/skills/find-skills"));
     let mut a = app(&f);
     select(&mut a, "find-skills");
+    press(&mut a, KeyCode::Char(' '));
     press(&mut a, KeyCode::Char(' '));
     assert!(matches!(a.mode, Mode::Confirm(_, Action::Toggle)));
     let s = screen(&a);
@@ -34,6 +37,22 @@ fn shared_skill_asks_for_confirmation() {
     assert!(f.home.join(".claude/skills/find-skills").exists());
     press(&mut a, KeyCode::Char(' '));
     press(&mut a, KeyCode::Enter);
+    assert!(!f.home.join(".claude/skills/find-skills").exists());
+}
+
+#[test]
+fn all_toggles_every_location_of_the_group() {
+    let f = fx();
+    skill(&f.home.join(".agents/skills"), "find-skills");
+    symlink("../../.agents/skills/find-skills", &f.home.join(".claude/skills/find-skills"));
+    let mut a = app(&f);
+    select(&mut a, "find-skills");
+    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('a'));
+    assert!(matches!(a.mode, Mode::Confirm(_, Action::Toggle)));
+    assert!(screen(&a).contains("~/.agents/skills/find-skills"), "{}", screen(&a));
+    press(&mut a, KeyCode::Enter);
+    assert!(!f.home.join(".agents/skills/find-skills").exists());
     assert!(!f.home.join(".claude/skills/find-skills").exists());
 }
 

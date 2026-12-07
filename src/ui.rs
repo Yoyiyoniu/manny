@@ -4,7 +4,7 @@ mod text;
 mod theme;
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::{self, stdout};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -17,7 +17,7 @@ use ratatui::DefaultTerminal;
 use ratatui::layout::{Position, Rect};
 
 use self::input::DEFAULT_POINTER;
-use crate::model::{Agent, Item, Kind, tilde};
+use crate::model::{Agent, Item, Kind, State, Toggle, tilde};
 use crate::scan::scan;
 
 const TOAST_TIME: Duration = Duration::from_secs(2);
@@ -70,18 +70,61 @@ struct Selection {
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Row {
     Header(Kind, usize),
+    Group(usize),
     Item(usize),
     Child(usize, usize),
+}
+
+#[derive(Clone, Debug)]
+struct Group {
+    id: String,
+    kind: Kind,
+    name: String,
+    members: Vec<usize>,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Mark {
+    On,
+    Off,
+    Mixed,
+    Broken,
+}
+
+fn group_items(items: &[Item]) -> Vec<Group> {
+    let mut out: Vec<Group> = vec![];
+    let mut by_key: HashMap<(Kind, String), usize> = HashMap::new();
+    for (i, item) in items.iter().enumerate() {
+        if item.kind == Kind::Plugin {
+            continue;
+        }
+        let key = (item.kind, item.name.clone());
+        match by_key.get(&key) {
+            Some(&g) => out[g].members.push(i),
+            None => {
+                by_key.insert(key, out.len());
+                out.push(Group {
+                    id: format!("group:{:?}:{}", item.kind, item.name),
+                    kind: item.kind,
+                    name: item.name.clone(),
+                    members: vec![i],
+                });
+            }
+        }
+    }
+    out
 }
 
 pub struct App {
     home: PathBuf,
     project: Option<PathBuf>,
     items: Vec<Item>,
+    groups: Vec<Group>,
     tab: usize,
     collapsed: HashSet<(Option<Agent>, Kind)>,
     expanded: HashSet<String>,
     selected: usize,
+    detail_sel: usize,
     focus: Focus,
     mode: Mode,
     filter: String,
@@ -136,10 +179,12 @@ impl App {
             home,
             project,
             items: vec![],
+            groups: vec![],
             tab: 0,
             collapsed,
             expanded: HashSet::new(),
             selected: 0,
+            detail_sel: 0,
             focus: Focus::List,
             mode: Mode::Normal,
             filter: String::new(),
@@ -172,6 +217,7 @@ impl App {
         let keep = self.selected_id();
         let s = scan(&self.home, self.project.as_deref());
         self.items = s.items;
+        self.groups = group_items(&self.items);
         self.warning = match s.warnings.as_slice() {
             [] => String::new(),
             [w] => w.clone(),
@@ -199,26 +245,65 @@ impl App {
         f.is_empty() || item.name.to_lowercase().contains(&f) || item.description.as_ref().is_some_and(|d| d.to_lowercase().contains(&f))
     }
 
+    fn members_for(&self, g: &Group, agent: Option<Agent>) -> Vec<usize> {
+        g.members.iter().copied().filter(|&m| agent.is_none_or(|a| self.items[m].agent == a)).collect()
+    }
+
+    fn members(&self, g: &Group) -> Vec<usize> {
+        self.members_for(g, self.agent())
+    }
+
+    fn group_matches(&self, g: &Group) -> bool {
+        g.members.iter().any(|&m| self.matches(&self.items[m]))
+    }
+
+    fn mark(&self, members: &[usize]) -> Mark {
+        let count = |state: State| members.iter().filter(|&&m| self.items[m].state == state).count();
+        let (on, off) = (count(State::Enabled), count(State::Disabled));
+        if on + off < members.len() {
+            Mark::Broken
+        } else if off == 0 {
+            Mark::On
+        } else if on == 0 {
+            Mark::Off
+        } else {
+            Mark::Mixed
+        }
+    }
+
     fn rows(&self) -> Vec<Row> {
         let agent = self.agent();
         let filtering = !self.filter.is_empty();
         let mut out = vec![];
         for kind in Kind::ALL {
-            let mut idx: Vec<usize> = (0..self.items.len())
-                .filter(|&n| {
-                    let i = &self.items[n];
-                    self.in_tab(i) && i.kind == kind && self.matches(i)
+            let mut groups: Vec<usize> = (0..self.groups.len())
+                .filter(|&g| {
+                    let group = &self.groups[g];
+                    group.kind == kind && !self.members(group).is_empty() && self.group_matches(group)
                 })
                 .collect();
-            idx.sort_by_cached_key(|&n| self.sort_key(&self.items[n]));
-            if filtering && idx.is_empty() {
+            groups.sort_by_cached_key(|&g| self.group_sort_key(&self.groups[g]));
+            let mut items: Vec<usize> = if kind == Kind::Plugin {
+                (0..self.items.len())
+                    .filter(|&n| {
+                        let i = &self.items[n];
+                        i.kind == Kind::Plugin && self.in_tab(i) && self.matches(i)
+                    })
+                    .collect()
+            } else {
+                vec![]
+            };
+            items.sort_by_cached_key(|&n| self.sort_key(&self.items[n]));
+            let count = groups.len() + items.len();
+            if filtering && count == 0 {
                 continue;
             }
-            out.push(Row::Header(kind, idx.len()));
+            out.push(Row::Header(kind, count));
             if !filtering && self.collapsed.contains(&(agent, kind)) {
                 continue;
             }
-            for i in idx {
+            out.extend(groups.into_iter().map(Row::Group));
+            for i in items {
                 out.push(Row::Item(i));
                 if self.expanded.contains(&self.items[i].id) {
                     out.extend((0..self.items[i].children.len()).map(|c| Row::Child(i, c)));
@@ -237,6 +322,101 @@ impl App {
         (rank, item.name.to_lowercase())
     }
 
+    fn group_sort_key(&self, g: &Group) -> (u8, String) {
+        let members = self.members(g);
+        let rank = match self.sort {
+            Sort::Name => 0,
+            Sort::State => match self.mark(&members) {
+                Mark::On => 0,
+                Mark::Mixed => 1,
+                Mark::Off => 2,
+                Mark::Broken => 3,
+            },
+            Sort::Scope => members.iter().map(|&m| self.items[m].scope as u8).min().unwrap_or(0),
+        };
+        (rank, g.name.to_lowercase())
+    }
+
+    fn tab_count(&self, agent: Option<Agent>) -> usize {
+        let groups = self.groups.iter().filter(|g| self.members_for(g, agent).iter().any(|&m| self.matches(&self.items[m]))).count();
+        let plugins = self.items.iter().filter(|i| i.kind == Kind::Plugin && agent.is_none_or(|a| i.agent == a) && self.matches(i)).count();
+        groups + plugins
+    }
+
+    fn tab_counts(&self) -> Vec<(Option<Agent>, usize)> {
+        tab_agents().map(|agent| (agent, self.tab_count(agent))).collect()
+    }
+
+    fn toggle_union(&self, g: &Group) -> Option<Item> {
+        let members = self.members(g);
+        let state = if members.iter().any(|&m| self.items[m].state == State::Disabled) { State::Disabled } else { State::Enabled };
+        let mut paths: Vec<PathBuf> = vec![];
+        for &m in &members {
+            let it = &self.items[m];
+            if it.state == state
+                && let Toggle::Files(p) = &it.toggle
+            {
+                paths.extend(p.iter().cloned());
+            }
+        }
+        paths.sort();
+        paths.dedup();
+        let first = *members.first()?;
+        (!paths.is_empty()).then(|| self.group_item(g, first, state, paths.clone(), Toggle::Files(paths)))
+    }
+
+    fn delete_union(&self, g: &Group) -> Item {
+        let members = self.members(g);
+        let mut paths: Vec<PathBuf> = vec![];
+        for &m in &members {
+            let it = &self.items[m];
+            match &it.toggle {
+                Toggle::Files(p) => paths.extend(p.iter().cloned()),
+                Toggle::None(_) if it.state == State::Broken => paths.push(it.path.clone()),
+                _ => {}
+            }
+        }
+        paths.sort();
+        paths.dedup();
+        let first = members.first().copied().unwrap_or(g.members[0]);
+        let toggle = if paths.is_empty() { Toggle::None("nothing to delete".into()) } else { Toggle::Files(paths.clone()) };
+        self.group_item(g, first, self.items[first].state, paths, toggle)
+    }
+
+    fn group_item(&self, g: &Group, first: usize, state: State, paths: Vec<PathBuf>, toggle: Toggle) -> Item {
+        let it = &self.items[first];
+        Item {
+            id: g.id.clone(),
+            agent: it.agent,
+            kind: g.kind,
+            scope: it.scope,
+            name: g.name.clone(),
+            description: None,
+            version: None,
+            path: it.path.clone(),
+            paths,
+            real: None,
+            via: None,
+            state,
+            toggle,
+            children: vec![],
+            source: vec![],
+            notes: vec![],
+            main_file: None,
+        }
+    }
+
+    fn resolve_item(&self, id: &str, action: Action) -> Option<Item> {
+        if let Some(it) = self.items.iter().find(|i| i.id == id) {
+            return Some(it.clone());
+        }
+        let g = self.groups.iter().find(|g| g.id == id)?;
+        match action {
+            Action::Toggle => self.toggle_union(g),
+            Action::Delete => Some(self.delete_union(g)),
+        }
+    }
+
     fn toast_left(&self) -> Option<Duration> {
         let (_, shown) = self.toast.as_ref()?;
         Some(TOAST_TIME.saturating_sub(shown.elapsed())).filter(|left| !left.is_zero())
@@ -245,6 +425,7 @@ impl App {
     fn row_id(&self, r: Row) -> String {
         match r {
             Row::Header(k, _) => format!("header:{k:?}"),
+            Row::Group(g) => self.groups[g].id.clone(),
             Row::Item(i) => self.items[i].id.clone(),
             Row::Child(i, c) => self.items[i].children[c].id.clone(),
         }
@@ -256,7 +437,7 @@ impl App {
 
     fn item_at(&self, r: Option<Row>) -> Option<&Item> {
         match r? {
-            Row::Header(..) => None,
+            Row::Header(..) | Row::Group(_) => None,
             Row::Item(i) => Some(&self.items[i]),
             Row::Child(i, c) => Some(&self.items[i].children[c]),
         }

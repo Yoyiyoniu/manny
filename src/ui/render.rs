@@ -12,7 +12,7 @@ use ratatui::widgets::{
 
 use super::text::{chunks, wrap};
 use super::theme::*;
-use super::{Action, App, Focus, Mode, Row, Selection, TOAST_TIME, Tone, tab_agents};
+use super::{Action, App, Focus, Group, Mark, Mode, Row, Selection, TOAST_TIME, Tone};
 use crate::agents::CURSOR_CACHE_NOTE;
 use crate::model::{Agent, Item, Kind, Scope, State, Toggle};
 
@@ -132,7 +132,7 @@ impl App {
         let (query, hint) = if self.filter.is_empty() && !searching {
             (Line::styled("Search all agents", Style::new().fg(FG_FAINT)), Line::from(key("Ctrl+F")))
         } else {
-            let total = self.items.iter().filter(|i| self.matches(i)).count();
+            let total = self.tab_count(None);
             let cursor = Span::styled(if searching { "▏" } else { "" }, Style::new().fg(ACCENT));
             let mut hint = vec![Span::styled(format!("{total} results"), MUTED)];
             if !self.filter.is_empty() {
@@ -151,24 +151,24 @@ impl App {
         let rows: Vec<ListItem> = self
             .tab_counts()
             .into_iter()
-            .map(|(label, n)| ListItem::new(Line::from(vec![Span::styled(label, BOLD), Span::raw(" "), counter(n)])))
+            .map(|(agent, n)| {
+                let label = agent.map_or("All", Agent::label);
+                let style = match agent {
+                    Some(a) => Style::new().fg(agent_color(a)).add_modifier(Modifier::BOLD),
+                    None => BOLD,
+                };
+                ListItem::new(Line::from(vec![Span::styled(label, style), Span::raw(" "), counter(n)]))
+            })
             .collect();
-        let bar = Span::styled("▌", Style::new().fg(if focused { ACCENT } else { FG_FAINT }));
+        let bar_color = self.agent().map_or(ACCENT, agent_color);
+        let bar_style = Style::new().fg(bar_color);
+        let bar = Span::styled("▌", if focused { bar_style } else { bar_style.add_modifier(Modifier::DIM) });
         let list = List::new(rows)
             .block(self.panel(focused))
             .highlight_style(Style::new().bg(RAISED))
             .highlight_symbol(Line::from(bar))
             .highlight_spacing(HighlightSpacing::Always);
         f.render_stateful_widget(list, area, &mut ListState::default().with_selected(Some(self.tab)));
-    }
-
-    fn tab_counts(&self) -> Vec<(&'static str, usize)> {
-        tab_agents()
-            .map(|agent| {
-                let n = self.items.iter().filter(|it| agent.is_none_or(|a| it.agent == a) && self.matches(it)).count();
-                (agent.map_or("All", Agent::label), n)
-            })
-            .collect()
     }
 
     fn panel(&self, focused: bool) -> Block<'static> {
@@ -190,6 +190,11 @@ impl App {
                         counter(n),
                     ]))
                 }
+                Row::Group(g) => {
+                    let group = &self.groups[g];
+                    let members = self.members(group);
+                    ListItem::new(Line::from(self.group_row_spans(group, &members)))
+                }
                 Row::Item(i) => {
                     let it = &self.items[i];
                     let mut spans = row_spans(it, "  ");
@@ -197,7 +202,7 @@ impl App {
                         spans.push(Span::styled(if self.expanded.contains(&it.id) { " ▾" } else { " ▸" }, MUTED));
                     }
                     if self.agent().is_none() {
-                        spans.push(Span::styled(format!(" · {}", it.agent.label()), MUTED));
+                        spans.push(Span::styled(format!(" · {}", it.agent.label()), Style::new().fg(agent_color(it.agent))));
                     }
                     ListItem::new(Line::from(spans))
                 }
@@ -238,6 +243,30 @@ impl App {
         }
     }
 
+    fn group_row_spans(&self, g: &Group, members: &[usize]) -> Vec<Span<'static>> {
+        let mark = self.mark(members);
+        let (marker, marker_style) = match mark {
+            Mark::On => ("●", Style::new().fg(GREEN)),
+            Mark::Off => ("○", DIMMED),
+            Mark::Mixed => ("◐", Style::new().fg(YELLOW)),
+            Mark::Broken => ("✗", Style::new().fg(RED)),
+        };
+        let text = if mark == Mark::Off { DIMMED } else { TEXT };
+        let mut spans = vec![Span::raw("  "), Span::styled(marker, marker_style), Span::styled(format!(" {}", g.name), text)];
+        spans.extend(self.group_scopes(members).into_iter().map(|s| Span::styled(format!(" {}", s.tag()), MUTED)));
+        if members.len() > 1 {
+            spans.push(Span::styled(format!("  ×{}", members.len()), MUTED));
+        }
+        spans
+    }
+
+    fn group_scopes(&self, members: &[usize]) -> Vec<Scope> {
+        let mut scopes: Vec<Scope> = members.iter().map(|&m| self.items[m].scope).collect();
+        scopes.sort_by_key(|s| *s as u8);
+        scopes.dedup();
+        scopes
+    }
+
     /// Clave en la columna izquierda y el valor ajustado con sangría colgante.
     fn kv(&self, out: &mut Vec<Line<'static>>, k: &str, v: &str, value_style: Style, w: usize) {
         for (n, part) in chunks(v, w.saturating_sub(KEY_W)).into_iter().enumerate() {
@@ -265,9 +294,9 @@ impl App {
         if let Some(v) = &it.version {
             self.kv(&mut out, "version", v, TEXT, w);
         }
-        self.kv(&mut out, "agent", it.agent.label(), TEXT, w);
+        self.kv(&mut out, "agent", it.agent.label(), Style::new().fg(agent_color(it.agent)), w);
         self.kv(&mut out, "type", it.kind.label(), TEXT, w);
-        self.kv(&mut out, "scope", if it.scope == Scope::Global { "global" } else { "project" }, TEXT, w);
+        self.kv(&mut out, "scope", it.scope.label(), TEXT, w);
         let state = match it.state {
             State::Enabled => pill("● enabled", GREEN_BG, WHITE),
             State::Disabled => pill("○ disabled", FG_FAINT, WHITE),
@@ -354,22 +383,147 @@ impl App {
 
     /// Resumen de un grupo cuando la fila seleccionada es su cabecera.
     fn group_lines(&self, kind: Kind) -> Vec<Line<'static>> {
-        let items: Vec<&Item> = self.items.iter().filter(|i| self.in_tab(i) && i.kind == kind && self.matches(i)).collect();
-        let on = items.iter().filter(|i| i.state == State::Enabled).count();
-        let off = items.iter().filter(|i| i.state == State::Disabled).count();
-        // Lo que no está habilitado ni deshabilitado es un enlace roto.
-        let broken = items.len() - on - off;
+        let (mut on, mut off, mut mixed, mut broken, mut total) = (0, 0, 0, 0, 0);
+        for g in self.groups.iter().filter(|g| g.kind == kind) {
+            let members = self.members(g);
+            if members.is_empty() || !self.group_matches(g) {
+                continue;
+            }
+            total += 1;
+            match self.mark(&members) {
+                Mark::On => on += 1,
+                Mark::Off => off += 1,
+                Mark::Mixed => mixed += 1,
+                Mark::Broken => broken += 1,
+            }
+        }
+        if kind == Kind::Plugin {
+            for i in self.items.iter().filter(|i| i.kind == Kind::Plugin && self.in_tab(i) && self.matches(i)) {
+                total += 1;
+                match i.state {
+                    State::Enabled => on += 1,
+                    State::Disabled => off += 1,
+                    State::Broken => broken += 1,
+                }
+            }
+        }
         let mut stats = vec![
             Span::styled("●", Style::new().fg(GREEN)),
             Span::styled(format!(" {on} enabled   "), MUTED),
             Span::styled("○", DIMMED),
             Span::styled(format!(" {off} disabled"), MUTED),
         ];
+        if mixed > 0 {
+            stats.push(Span::styled("   ◐", Style::new().fg(YELLOW)));
+            stats.push(Span::styled(format!(" {mixed} mixed"), MUTED));
+        }
         if broken > 0 {
             stats.push(Span::styled("   ✗", Style::new().fg(RED)));
             stats.push(Span::styled(format!(" {broken} broken"), MUTED));
         }
-        vec![Line::from(vec![Span::styled(kind.group(), BOLD), Span::raw(" "), counter(items.len())]), Line::default(), Line::from(stats)]
+        vec![Line::from(vec![Span::styled(kind.group(), BOLD), Span::raw(" "), counter(total)]), Line::default(), Line::from(stats)]
+    }
+
+    fn group_detail(&self, g: &Group, w: usize) -> Vec<Line<'static>> {
+        let members = self.members(g);
+        let mut out = vec![Line::styled(g.name.clone(), BOLD)];
+        if let Some(d) = members.iter().find_map(|&m| self.items[m].description.clone()) {
+            out.extend(wrap(&d, w).into_iter().map(|l| Line::styled(l, MUTED)));
+        }
+
+        Self::section(&mut out, "Details", w);
+        let mut versions: Vec<String> = members.iter().filter_map(|&m| self.items[m].version.clone()).collect();
+        versions.sort();
+        versions.dedup();
+        if !versions.is_empty() {
+            self.kv(&mut out, "version", &versions.join(", "), TEXT, w);
+        }
+        self.kv(&mut out, "type", g.kind.label(), TEXT, w);
+        let scope = self.group_scopes(&members).into_iter().map(Scope::label).collect::<Vec<_>>().join(", ");
+        self.kv(&mut out, "scope", &scope, TEXT, w);
+        let on = members.iter().filter(|&&m| self.items[m].state == State::Enabled).count();
+        let off = members.iter().filter(|&&m| self.items[m].state == State::Disabled).count();
+        let broken = members.len() - on - off;
+        let badge = match self.mark(&members) {
+            Mark::On => pill("● enabled", GREEN_BG, WHITE),
+            Mark::Off => pill("○ disabled", FG_FAINT, WHITE),
+            Mark::Mixed => pill("◐ mixed", RAISED, YELLOW),
+            Mark::Broken => pill("✗ broken", RED_BG, WHITE),
+        };
+        let mut state = vec![Span::styled(format!("{:<KEY_W$}", "state"), MUTED), badge];
+        state.push(Span::styled(format!("  {on} enabled · {off} disabled"), MUTED));
+        if broken > 0 {
+            state.push(Span::styled(format!(" · {broken} broken"), Style::new().fg(RED)));
+        }
+        out.push(Line::from(state));
+        self.kv(&mut out, "locations", &members.len().to_string(), TEXT, w);
+
+        Self::section(&mut out, "Agents", w);
+        let sel = self.detail_sel.min(members.len().saturating_sub(1));
+        for (i, &m) in members.iter().enumerate() {
+            let it = &self.items[m];
+            let selected = i == sel;
+            let (marker, marker_style) = state_marker(it.state);
+            let bar = if selected { Span::styled("▌", Style::new().fg(agent_color(it.agent))) } else { Span::raw(" ") };
+            let mut line = vec![
+                Span::raw(" "),
+                bar,
+                Span::styled(marker, marker_style),
+                Span::styled(
+                    format!(" {:<11}", it.agent.label()),
+                    Style::new().fg(agent_color(it.agent)).add_modifier(if selected { Modifier::BOLD } else { Modifier::empty() }),
+                ),
+            ];
+            if let Some(v) = it.via {
+                line.push(Span::styled(format!(" {v:<10}"), MUTED));
+            }
+            out.push(Line::from(line));
+            for p in &it.paths {
+                out.push(Line::from(vec![Span::raw("       "), Span::styled(self.path_text(p), if selected { TEXT } else { MUTED })]));
+            }
+        }
+        if self.agent().is_none() {
+            for agent in Agent::ALL {
+                if !g.members.iter().any(|&m| self.items[m].agent == agent) {
+                    out.push(Line::from(vec![
+                        Span::raw("  "),
+                        Span::styled("–", DIMMED),
+                        Span::styled(format!(" {}  not installed", agent.label()), Style::new().fg(FG_FAINT)),
+                    ]));
+                }
+            }
+        }
+
+        let mut sources: Vec<(&'static str, String)> = members.iter().flat_map(|&m| self.items[m].source.iter().cloned()).collect();
+        sources.sort();
+        sources.dedup();
+        if !sources.is_empty() {
+            Self::section(&mut out, "Source", w);
+            for (k, v) in &sources {
+                let (v, style) = match v.as_str() {
+                    v if v.starts_with('/') => (self.path_text(Path::new(v)), TEXT),
+                    v if v.starts_with("http") => (v.to_string(), Style::new().fg(ACCENT).add_modifier(Modifier::UNDERLINED)),
+                    v => (v.to_string(), TEXT),
+                };
+                self.kv(&mut out, k, &v, style, w);
+            }
+        }
+        let mut notes: Vec<String> = members.iter().flat_map(|&m| self.items[m].notes.iter().cloned()).collect();
+        notes.sort();
+        notes.dedup();
+        if !notes.is_empty() {
+            Self::section(&mut out, "Notes", w);
+            for n in &notes {
+                out.extend(wrap(n, w).into_iter().map(|l| Line::styled(l, Style::new().fg(YELLOW))));
+            }
+        }
+        if let Some(&m) = members.get(sel)
+            && let Some(file) = &self.items[m].main_file
+        {
+            Self::section(&mut out, "File", w);
+            out.extend(self.viewer(file, w));
+        }
+        out
     }
 
     fn render_detail(&self, f: &mut Frame, area: Rect) {
@@ -377,6 +531,7 @@ impl App {
         let w = block.inner(area).width as usize;
         let lines = match self.rows().get(self.selected).copied() {
             Some(Row::Header(k, _)) => self.group_lines(k),
+            Some(Row::Group(g)) => self.group_detail(&self.groups[g], w),
             r => self.item_at(r).map(|it| self.detail_lines(it, w)).unwrap_or_default(),
         };
         f.render_widget(Paragraph::new(lines).block(block).scroll((self.detail_scroll, 0)), area);
@@ -386,13 +541,21 @@ impl App {
         let keys: &[(&str, &str)] = match (&self.mode, self.focus) {
             (Mode::Search, _) => &[("Enter", "keep"), ("Esc", "clear"), ("Ctrl+V", "paste")],
             (Mode::Confirm(..), _) => &[("Enter", "confirm"), ("Esc", "cancel")],
-            (Mode::Normal, Focus::Detail) => &[("↑↓", "scroll"), ("←", "back"), ("q", "quit")],
+            (Mode::Normal, Focus::Detail) => &[
+                ("↑↓", "agent"),
+                ("Space", "toggle"),
+                ("a", "all"),
+                ("Enter", "open"),
+                ("PgUp/PgDn", "scroll"),
+                ("←", "back"),
+                ("q", "quit"),
+            ],
             (Mode::Normal, Focus::Agents) => &[("↑↓", "agent"), ("→", "list"), ("q", "quit")],
             (Mode::Normal, Focus::List) => &[
                 ("Tab", "agent"),
                 ("Enter", "open"),
                 ("→", "detail"),
-                ("Space", "toggle"),
+                ("Space", "manage"),
                 ("Del", "delete"),
                 ("Ctrl+F", "search"),
                 ("q", "quit"),
@@ -428,7 +591,7 @@ impl App {
     }
 
     fn render_confirm(&self, f: &mut Frame, id: &str, action: Action) {
-        let Some(it) = self.items.iter().find(|i| i.id == id) else { return };
+        let Some(it) = self.resolve_item(id, action) else { return };
         let delete = action == Action::Delete;
         let enable = !delete && it.state == State::Disabled;
         let verb = match (delete, enable) {
@@ -474,11 +637,7 @@ impl App {
 
 /// Marcador de estado, nombre, alcance y `via`. Las filas desactivadas van atenuadas.
 fn row_spans(it: &Item, indent: &'static str) -> Vec<Span<'static>> {
-    let (marker, marker_style) = match it.state {
-        State::Enabled => ("●", Style::new().fg(GREEN)),
-        State::Disabled => ("○", DIMMED),
-        State::Broken => ("✗", Style::new().fg(RED)),
-    };
+    let (marker, marker_style) = state_marker(it.state);
     let text = if it.state == State::Disabled { DIMMED } else { TEXT };
     let mut spans = vec![
         Span::raw(indent),
@@ -488,6 +647,14 @@ fn row_spans(it: &Item, indent: &'static str) -> Vec<Span<'static>> {
     ];
     spans.extend(it.via.map(|v| Span::styled(format!(" {v}"), MUTED)));
     spans
+}
+
+fn state_marker(state: State) -> (&'static str, Style) {
+    match state {
+        State::Enabled => ("●", Style::new().fg(GREEN)),
+        State::Disabled => ("○", DIMMED),
+        State::Broken => ("✗", Style::new().fg(RED)),
+    }
 }
 
 fn preview(copied: &str) -> String {

@@ -13,7 +13,7 @@ fn file_viewer_has_header_and_line_numbers() {
 }
 
 #[test]
-fn detail_shows_metadata_source_and_content() {
+fn detail_shows_metadata_source_and_paths() {
     let f = fx();
     skill(&f.home.join(".agents/skills"), "remotion");
     symlink("../../.agents/skills/remotion", &f.home.join(".claude/skills/remotion"));
@@ -27,10 +27,6 @@ fn detail_shows_metadata_source_and_content() {
     for want in ["remotion", "d remotion", "~/.claude/skills/remotion", "~/.agents/skills/remotion", "remotion-dev/skills"] {
         assert!(s.contains(want), "falta {want:?}\n{s}");
     }
-    press(&mut a, KeyCode::Right);
-    (0..10).for_each(|_| press(&mut a, KeyCode::Down));
-    let s = screen(&a);
-    assert!(s.contains("name: remotion") && s.contains("# remotion"), "el archivo se alcanza con scroll\n{s}");
 }
 
 #[test]
@@ -47,6 +43,16 @@ fn detail_of_config_plugin_shows_config_path_without_content() {
 }
 
 #[test]
+fn plugin_header_summary_counts_only_plugins() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "tdd");
+    let mut a = app(&f);
+    a.selected = a.rows().iter().position(|r| matches!(r, Row::Header(Kind::Plugin, _))).unwrap();
+    let s = screen(&a);
+    assert!(s.contains("● 0 enabled"), "{s}");
+}
+
+#[test]
 fn detail_is_split_in_titled_sections() {
     let f = fx();
     skill(&f.home.join(".agents/skills"), "remotion");
@@ -56,6 +62,6 @@ fn detail_is_split_in_titled_sections() {
     select(&mut a, "remotion");
     let s = screen(&a);
     let at = |h: &str| s.find(&format!("{h} ──")).unwrap_or_else(|| panic!("falta sección {h}\n{s}"));
-    assert!(at("Details") < at("Location") && at("Location") < at("Source") && at("Source") < at("File"));
+    assert!(at("Details") < at("Agents") && at("Agents") < at("Source") && at("Source") < at("File"));
     assert!(!s.contains("Notes ──"), "sección vacía oculta");
 }

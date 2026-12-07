@@ -40,9 +40,9 @@ fn search_bar_shows_hint_then_query_and_results() {
     assert!(s.contains("Search all agents") && s.contains("Ctrl+F"), "{s}");
     ctrl_f(&mut a);
     typed(&mut a, "aws");
-    // aws-cdk se ve en las tres pestañas (via .claude) y aws-iam en Cursor.
+    // aws-cdk se ve en las tres pestañas (via .claude) y aws-iam en Cursor: dos grupos.
     let s = screen(&a);
-    assert!(s.contains("aws▏") && s.contains("4 results"), "{s}");
+    assert!(s.contains("aws▏") && s.contains("2 results"), "{s}");
 }
 
 #[test]

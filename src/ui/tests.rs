@@ -4,6 +4,8 @@ mod all;
 mod delete;
 #[path = "tests/detail.test.rs"]
 mod detail;
+#[path = "tests/group.test.rs"]
+mod group;
 #[path = "tests/layout.test.rs"]
 mod layout;
 #[path = "tests/list.test.rs"]
@@ -71,6 +73,26 @@ fn app(f: &Fx) -> App {
 /// Selecciona la primera fila cuyo elemento se llama `name`.
 fn select(app: &mut App, name: &str) {
     let rows = app.rows();
-    app.selected =
-        rows.iter().position(|r| matches!(r, Row::Item(i) if app.items[*i].name == name)).unwrap_or_else(|| panic!("{name} not visible"));
+    app.selected = rows
+        .iter()
+        .position(|r| match *r {
+            Row::Group(g) => app.groups[g].name == name,
+            Row::Item(i) => app.items[i].name == name,
+            _ => false,
+        })
+        .unwrap_or_else(|| panic!("{name} not visible"));
+}
+
+fn selected_group(app: &App) -> usize {
+    match app.rows()[app.selected] {
+        Row::Group(g) => g,
+        row => panic!("{row:?} is not a group"),
+    }
+}
+
+/// Selecciona el grupo `name` y deja `detail_sel` en su miembro de `agent`.
+fn select_member(app: &mut App, name: &str, agent: Agent) {
+    select(app, name);
+    let members = app.members(&app.groups[selected_group(app)]);
+    app.detail_sel = members.iter().position(|&m| app.items[m].agent == agent).unwrap_or_else(|| panic!("{agent:?} not in {name}"));
 }

@@ -6,9 +6,7 @@ fn starts_on_all_with_tabs_groups_and_markers() {
     skill(&f.home.join(".claude/skills"), "tdd");
     let a = app(&f);
     let s = screen(&a);
-    for want in
-        ["All  3 ", "Claude Code", "OpenCode", "Cursor", "▾ Skills  3 ", "● tdd [G] · Claude Code", "▸ Plugins  0 ", " Space ", "toggle"]
-    {
+    for want in ["All  1 ", "Claude Code", "OpenCode", "Cursor", "▾ Skills  1 ", "● tdd [G]", "▸ Plugins  0 ", " Space ", "manage"] {
         assert!(s.contains(want), "falta {want:?} en\n{s}");
     }
     assert!(s.contains(&f.proj.display().to_string()), "raíz de proyecto en la barra\n{s}");
@@ -40,6 +38,30 @@ fn paints_github_canvas_background() {
     let b = draw(&app(&f));
     assert_eq!(b[(50, 15)].bg, CANVAS, "celda vacía del cuerpo");
     assert_eq!(b[(119, 29)].bg, CANVAS, "pie");
+}
+
+#[test]
+fn each_agent_has_its_own_color() {
+    let f = fx();
+    let a = app(&f);
+    let b = draw(&a);
+    let agents = a.panels.get()[0];
+    let color = |row: u16| b[(agents.x + 2, agents.y + 1 + row)].fg;
+    let colors = [color(1), color(2), color(3)];
+    assert_ne!(colors[0], colors[1]);
+    assert_ne!(colors[1], colors[2]);
+    assert_ne!(colors[0], colors[2]);
+}
+
+#[test]
+fn the_selection_bar_uses_the_agent_color() {
+    let f = fx();
+    let mut a = app(&f);
+    a.tab = 3;
+    let b = draw(&a);
+    let agents = a.panels.get()[0];
+    assert_eq!(b[(agents.x + 1, agents.y + 4)].symbol(), "▌");
+    assert_eq!(b[(agents.x + 1, agents.y + 4)].fg, super::theme::WHITE);
 }
 
 #[test]
