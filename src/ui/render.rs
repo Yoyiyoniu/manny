@@ -1,4 +1,5 @@
 use std::fs;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use ratatui::Frame;
@@ -16,12 +17,16 @@ use super::{Action, App, Focus, Mode, Row, Tone};
 use crate::agents::CURSOR_CACHE_NOTE;
 use crate::model::{Agent, Item, Kind, Scope, State, Toggle};
 
+pub(super) const HEADER_H: u16 = 3;
+pub(super) const TABS_H: u16 = 2;
+
 impl App {
     pub fn render(&self, f: &mut Frame) {
         let area = f.area();
         f.render_widget(Block::new().style(Style::new().bg(CANVAS).fg(FG)), area);
         let [header, tabs, body, foot] =
-            Layout::vertical([Constraint::Length(3), Constraint::Length(2), Constraint::Min(0), Constraint::Length(1)]).areas(area);
+            Layout::vertical([Constraint::Length(HEADER_H), Constraint::Length(TABS_H), Constraint::Min(0), Constraint::Length(1)])
+                .areas(area);
         // Buscador: 40 % del ancho, al menos 30 columnas y nunca más que la barra entera.
         let search_w = (area.width * 2 / 5).max(30.min(area.width));
         let [crumb, search] = Layout::horizontal([Constraint::Min(0), Constraint::Length(search_w)]).areas(header);
@@ -71,29 +76,32 @@ impl App {
 
     /// Pestañas con contador y la activa subrayada en coral sobre una línea de borde.
     fn render_tabs(&self, f: &mut Frame, area: Rect) {
+        let (spans, ranges) = self.tab_spans();
+        let active = &ranges[self.tab];
+        let [labels, line] = Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).areas(area);
+        f.render_widget(Line::from(spans), labels);
+        let rest = (area.width as usize).saturating_sub(active.end);
+        let underline = Line::from(vec![
+            Span::styled("─".repeat(active.start), Style::new().fg(BORDER)),
+            Span::styled("━".repeat(active.len()), Style::new().fg(TAB_LINE)),
+            Span::styled("─".repeat(rest), Style::new().fg(BORDER)),
+        ]);
+        f.render_widget(underline, line);
+    }
+
+    pub(super) fn tab_spans(&self) -> (Vec<Span<'static>>, Vec<Range<usize>>) {
         let mut spans = vec![Span::raw(" ")];
-        // Columna de inicio y ancho de la pestaña activa, para trazar su línea coral.
-        let mut active = (0, 0);
+        let mut ranges = vec![];
         for (i, &a) in Agent::ALL.iter().enumerate() {
             let n = self.items.iter().filter(|it| it.agent == a && self.matches(it)).count();
             let start: usize = spans.iter().map(Span::width).sum();
             let on = i == self.tab;
             spans.push(Span::styled(format!(" {} ", a.label()), if on { BOLD.bg(RAISED) } else { MUTED }));
             spans.push(if on { counter(n) } else { pill(n, RAISED, FG_MUTED) });
-            if on {
-                active = (start, spans.iter().map(Span::width).sum::<usize>() - start);
-            }
+            ranges.push(start..spans.iter().map(Span::width).sum());
             spans.push(Span::raw("   "));
         }
-        let [labels, line] = Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).areas(area);
-        f.render_widget(Line::from(spans), labels);
-        let rest = (area.width as usize).saturating_sub(active.0 + active.1);
-        let underline = Line::from(vec![
-            Span::styled("─".repeat(active.0), Style::new().fg(BORDER)),
-            Span::styled("━".repeat(active.1), Style::new().fg(TAB_LINE)),
-            Span::styled("─".repeat(rest), Style::new().fg(BORDER)),
-        ]);
-        f.render_widget(underline, line);
+        (spans, ranges)
     }
 
     fn panel(&self, focused: bool) -> Block<'static> {
@@ -138,11 +146,13 @@ impl App {
             .highlight_style(Style::new().bg(RAISED))
             .highlight_symbol(Line::from(bar))
             .highlight_spacing(HighlightSpacing::Always);
-        let mut state = ListState::default().with_selected(Some(self.selected));
+        let mut state = ListState::default().with_selected(Some(self.selected)).with_offset(self.list_offset.get());
         f.render_stateful_widget(list, area, &mut state);
+        self.list_offset.set(state.offset());
 
         // Barra de desplazamiento dentro del borde, solo si las filas no caben en el panel.
         let inner = area.inner(Margin { vertical: 1, horizontal: 0 });
+        self.list_area.set(inner);
         if rows.len() > inner.height as usize {
             let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
                 .begin_symbol(None)

@@ -3,13 +3,16 @@ mod render;
 mod text;
 mod theme;
 
+use std::cell::Cell;
 use std::collections::HashSet;
-use std::io;
+use std::io::{self, stdout};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crossterm::event::{self, Event};
+use crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event};
+use crossterm::execute;
 use ratatui::DefaultTerminal;
+use ratatui::layout::Rect;
 
 use crate::model::{Agent, Item, Kind, tilde};
 use crate::scan::scan;
@@ -62,6 +65,8 @@ pub struct App {
     mode: Mode,
     filter: String,
     detail_scroll: u16,
+    list_offset: Cell<usize>,
+    list_area: Cell<Rect>,
     status: String,
     tone: Tone,
     warning: String,
@@ -89,6 +94,8 @@ impl App {
             mode: Mode::Normal,
             filter: String::new(),
             detail_scroll: 0,
+            list_offset: Cell::new(0),
+            list_area: Cell::new(Rect::ZERO),
             status: String::new(),
             tone: Tone::Ok,
             warning: String::new(),
@@ -186,16 +193,18 @@ pub fn run(home: PathBuf, project: Option<PathBuf>) -> io::Result<()> {
         app.trash = data.join("Trash");
     }
     let mut terminal = ratatui::init();
-    let result = event_loop(&mut terminal, &mut app);
-    ratatui::restore();
+    let result = execute!(stdout(), EnableMouseCapture).and_then(|()| event_loop(&mut terminal, &mut app));
+    restore();
     result
 }
 
 fn event_loop(terminal: &mut DefaultTerminal, app: &mut App) -> io::Result<()> {
     while !app.quit {
         terminal.draw(|f| app.render(f))?;
-        if let Event::Key(key) = event::read()? {
-            app.on_key(key);
+        match event::read()? {
+            Event::Key(key) => app.on_key(key),
+            Event::Mouse(mouse) => app.on_mouse(mouse),
+            _ => {}
         }
         if let Some(file) = app.open.take() {
             open_editor(terminal, app, &file)?;
@@ -212,9 +221,10 @@ fn open_editor(terminal: &mut DefaultTerminal, app: &mut App, file: &Path) -> io
         app.say(Tone::Err, "EDITOR is not set".into());
         return Ok(());
     };
-    ratatui::restore();
+    restore();
     let status = Command::new(cmd).args(parts).arg(file).status();
     *terminal = ratatui::init();
+    execute!(stdout(), EnableMouseCapture)?;
     terminal.clear()?;
     match status {
         Ok(s) if s.success() => app.status.clear(),
@@ -223,6 +233,11 @@ fn open_editor(terminal: &mut DefaultTerminal, app: &mut App, file: &Path) -> io
     }
     app.reload();
     Ok(())
+}
+
+fn restore() {
+    let _ = execute!(stdout(), DisableMouseCapture);
+    ratatui::restore();
 }
 
 #[cfg(test)]

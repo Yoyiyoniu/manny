@@ -1,8 +1,12 @@
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use ratatui::layout::Position;
 
+use super::render::{HEADER_H, TABS_H};
 use super::{Action, App, Focus, Mode, Row, Tone};
 use crate::model::{Agent, Kind, State, Toggle};
 use crate::toggle;
+
+const WHEEL_STEP: usize = 5;
 
 impl App {
     pub fn on_key(&mut self, key: KeyEvent) {
@@ -55,6 +59,57 @@ impl App {
         }
     }
 
+    pub fn on_mouse(&mut self, mouse: MouseEvent) {
+        if matches!(self.mode, Mode::Confirm(..)) {
+            return;
+        }
+        match mouse.kind {
+            MouseEventKind::Down(MouseButton::Left) if (HEADER_H..HEADER_H + TABS_H).contains(&mouse.row) => {
+                let (_, ranges) = self.tab_spans();
+                if let Some(tab) = ranges.iter().position(|r| r.contains(&(mouse.column as usize))) {
+                    self.set_tab(tab);
+                }
+            }
+            MouseEventKind::Down(MouseButton::Left) => self.click_row(mouse.column, mouse.row),
+            MouseEventKind::ScrollDown => self.wheel(true),
+            MouseEventKind::ScrollUp => self.wheel(false),
+            _ => {}
+        }
+    }
+
+    fn click_row(&mut self, column: u16, row: u16) {
+        let area = self.list_area.get();
+        if !area.contains(Position::new(column, row)) {
+            return;
+        }
+        let rows = self.rows();
+        let index = self.list_offset.get() + (row - area.y) as usize;
+        let Some(&clicked) = rows.get(index) else { return };
+        self.status.clear();
+        self.focus = Focus::List;
+        self.move_to(index);
+        if matches!(clicked, Row::Header(..)) {
+            self.enter(Some(clicked));
+        }
+    }
+
+    fn wheel(&mut self, down: bool) {
+        if self.focus == Focus::Detail {
+            let step = WHEEL_STEP as u16;
+            self.detail_scroll = if down { self.detail_scroll.saturating_add(step) } else { self.detail_scroll.saturating_sub(step) };
+            return;
+        }
+        let len = self.rows().len();
+        let offset = self.list_offset.get();
+        if down {
+            self.list_offset.set((offset + WHEEL_STEP).min(len.saturating_sub(self.list_area.get().height as usize)));
+            self.move_to((self.selected + WHEEL_STEP).min(len.saturating_sub(1)));
+        } else {
+            self.list_offset.set(offset.saturating_sub(WHEEL_STEP));
+            self.move_to(self.selected.saturating_sub(WHEEL_STEP));
+        }
+    }
+
     fn on_normal_key(&mut self, code: KeyCode) {
         self.status.clear();
         let rows = self.rows();
@@ -88,7 +143,11 @@ impl App {
     }
 
     fn switch_tab(&mut self, step: usize) {
-        self.tab = (self.tab + step) % Agent::ALL.len();
+        self.set_tab((self.tab + step) % Agent::ALL.len());
+    }
+
+    fn set_tab(&mut self, tab: usize) {
+        self.tab = tab;
         self.focus = Focus::List;
         self.move_to(0);
     }

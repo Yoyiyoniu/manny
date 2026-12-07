@@ -6,6 +6,8 @@ mod detail;
 mod layout;
 #[path = "tests/list.test.rs"]
 mod list;
+#[path = "tests/mouse.test.rs"]
+mod mouse;
 #[path = "tests/search.test.rs"]
 mod search;
 #[path = "tests/text.test.rs"]
@@ -13,7 +15,7 @@ mod text;
 #[path = "tests/toggle.test.rs"]
 mod toggle;
 
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::style::Modifier;
