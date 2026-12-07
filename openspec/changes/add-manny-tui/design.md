@@ -88,8 +88,8 @@ Se extrae el bloque entre la primera línea `---` y la siguiente `---`, se parse
 - Flags: `std::env::args` a mano, porque son tres flags. *Alternativa descartada:* `clap`, una dependencia grande para tres flags.
 
 ### 9. Distribución con cargo-dist
-- `Cargo.toml`: `name = "skills-manager"`, `edition = "2024"`, `license = "UNLICENSED"`, `publish = false` y `repository = "https://github.com/Yoyiyoniu/skills-manager"`. Se verificó que cargo compila con `license = "UNLICENSED"`.
-- `dist init` genera `dist-workspace.toml` y `.github/workflows/release.yml`. Config: `installers = ["npm"]`, `npm-scope = "@yoyiyoniu"`, `npm-package = "skills-manager"`, `targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]`, `publish-jobs = ["npm"]`, `ci = "github"`.
+- `Cargo.toml`: `name = "manny"`, `edition = "2024"`, `license = "UNLICENSED"`, `publish = false` y `repository = "https://github.com/Yoyiyoniu/manny"`. Se verificó que cargo compila con `license = "UNLICENSED"`.
+- `dist init` genera `dist-workspace.toml` y `.github/workflows/release.yml`. Config: `installers = ["npm"]`, `npm-scope = "@yoyiyoniu"`, `npm-package = "manny"`, `targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]`, `publish-jobs = ["npm"]`, `ci = "github"`.
 - cargo-dist ya rechaza tags que no coinciden con la versión del crate, así que no hace falta código propio para eso.
 - Si `dist plan` indica que aarch64-musl necesita un runner nativo, se agrega `[dist.github-custom-runners] aarch64-unknown-linux-musl = "ubuntu-24.04-arm"`.
 

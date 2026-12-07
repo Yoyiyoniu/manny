@@ -1,12 +1,14 @@
 use super::*;
 
 #[test]
-fn starts_on_claude_with_tabs_groups_and_markers() {
+fn starts_on_all_with_tabs_groups_and_markers() {
     let f = fx();
     skill(&f.home.join(".claude/skills"), "tdd");
     let a = app(&f);
     let s = screen(&a);
-    for want in ["Claude Code", "OpenCode", "Cursor", "▾ Skills  1 ", "● tdd [G]", "▸ Plugins  0 ", " Space ", "toggle"] {
+    for want in
+        ["All  3 ", "Claude Code", "OpenCode", "Cursor", "▾ Skills  3 ", "● tdd [G] · Claude Code", "▸ Plugins  0 ", " Space ", "toggle"]
+    {
         assert!(s.contains(want), "falta {want:?} en\n{s}");
     }
     assert!(s.contains(&f.proj.display().to_string()), "raíz de proyecto en la barra\n{s}");
@@ -17,7 +19,7 @@ fn starts_on_claude_with_tabs_groups_and_markers() {
 #[test]
 fn no_project_is_shown() {
     let f = fx();
-    assert!(screen(&App::new(f.home.clone(), None)).contains("skills-manager / no project"));
+    assert!(screen(&App::new(f.home.clone(), None)).contains("manny / no project"));
 }
 
 #[test]
@@ -25,7 +27,7 @@ fn breadcrumb_and_tab_counters_without_search() {
     let f = fx();
     skill(&f.home.join(".claude/skills"), "tdd");
     let s = screen(&app(&f));
-    assert!(s.contains(&format!("skills-manager / {}", f.proj.display())), "{s}");
+    assert!(s.contains(&format!("manny / {}", f.proj.display())), "{s}");
     // tdd también es visible en OpenCode y Cursor (via .claude).
     for want in ["Claude Code  1 ", "OpenCode  1 ", "Cursor  1 "] {
         assert!(s.contains(want), "{want}\n{s}");
@@ -48,8 +50,9 @@ fn active_tab_is_raised_and_others_are_flat() {
     let row = s.lines().position(|l| l.contains("Claude Code") && l.contains("Cursor")).unwrap();
     let line = s.lines().nth(row).unwrap();
     let col = |name: &str| line[..line.find(name).unwrap()].chars().count() as u16;
-    assert_eq!(b[(col("Claude Code"), row as u16)].bg, RAISED);
-    assert!(b[(col("Claude Code"), row as u16)].modifier.contains(Modifier::BOLD));
+    assert_eq!(b[(col("All"), row as u16)].bg, RAISED);
+    assert!(b[(col("All"), row as u16)].modifier.contains(Modifier::BOLD));
+    assert_eq!(b[(col("Claude Code"), row as u16)].bg, CANVAS);
     assert_eq!(b[(col("Cursor"), row as u16)].bg, CANVAS);
 }
 

@@ -2,24 +2,24 @@
 
 ## Purpose
 
-Publicar el binario para que se pueda ejecutar sin compilar con `npx @yoyiyoniu/skills-manager` o `bunx @yoyiyoniu/skills-manager` en Linux x86_64 y aarch64, y automatizar cada release desde un tag de git.
+Publicar el binario para que se pueda ejecutar sin compilar con `npx @yoyiyoniu/manny` o `bunx @yoyiyoniu/manny` en Linux x86_64 y aarch64, y automatizar cada release desde un tag de git.
 
 ## ADDED Requirements
 
 ### Requirement: Paquete npm con scope
-El sistema SHALL publicarse en npm como `@yoyiyoniu/skills-manager`, con un único comando `skills-manager`, de modo que `npx @yoyiyoniu/skills-manager` y `bunx @yoyiyoniu/skills-manager` lo ejecuten sin indicar el nombre del binario. La versión del paquete SHALL ser la del crate.
+El sistema SHALL publicarse en npm como `@yoyiyoniu/manny`, con un único comando `manny`, de modo que `npx @yoyiyoniu/manny` y `bunx @yoyiyoniu/manny` lo ejecuten sin indicar el nombre del binario. La versión del paquete SHALL ser la del crate.
 
 #### Scenario: npx
-- **WHEN** en Linux x86_64 con Node instalado se ejecuta `npx @yoyiyoniu/skills-manager --version`
-- **THEN** se imprime `skills-manager <versión publicada>`
+- **WHEN** en Linux x86_64 con Node instalado se ejecuta `npx @yoyiyoniu/manny --version`
+- **THEN** se imprime `manny <versión publicada>`
 
 #### Scenario: bunx
-- **WHEN** en Linux aarch64 con Bun instalado se ejecuta `bunx @yoyiyoniu/skills-manager --version`
-- **THEN** se imprime `skills-manager <versión publicada>`
+- **WHEN** en Linux aarch64 con Bun instalado se ejecuta `bunx @yoyiyoniu/manny --version`
+- **THEN** se imprime `manny <versión publicada>`
 
 #### Scenario: Instalación global
-- **WHEN** se ejecuta `npm install -g @yoyiyoniu/skills-manager`
-- **THEN** el comando `skills-manager` queda en el PATH
+- **WHEN** se ejecuta `npm install -g @yoyiyoniu/manny`
+- **THEN** el comando `manny` queda en el PATH
 
 ### Requirement: Binarios Linux estáticos
 Cada release SHALL incluir binarios para `x86_64-unknown-linux-musl` y `aarch64-unknown-linux-musl`, enlazados de forma estática y sin depender de la glibc del sistema.
@@ -32,15 +32,15 @@ Cada release SHALL incluir binarios para `x86_64-unknown-linux-musl` y `aarch64-
 En macOS, Windows u otra arquitectura, la instalación o ejecución por npm SHALL fallar con un mensaje que nombre la plataforma no soportada, sin dejar un binario roto en el PATH.
 
 #### Scenario: macOS
-- **WHEN** se ejecuta `npx @yoyiyoniu/skills-manager` en macOS
+- **WHEN** se ejecuta `npx @yoyiyoniu/manny` en macOS
 - **THEN** el comando falla con un mensaje de plataforma no soportada
 
 ### Requirement: Release disparado por tag
-Hacer push de un tag `vX.Y.Z` a `Yoyiyoniu/skills-manager` SHALL ejecutar en GitHub Actions la compilación de los dos targets, crear un GitHub Release `vX.Y.Z` con los archivos comprimidos y sus checksums, y publicar el paquete npm. Si `X.Y.Z` no coincide con la versión de `Cargo.toml`, el workflow SHALL fallar sin publicar nada. Un push sin tag o con otro patrón de tag no SHALL publicar nada.
+Hacer push de un tag `vX.Y.Z` a `Yoyiyoniu/manny` SHALL ejecutar en GitHub Actions la compilación de los dos targets, crear un GitHub Release `vX.Y.Z` con los archivos comprimidos y sus checksums, y publicar el paquete npm. Si `X.Y.Z` no coincide con la versión de `Cargo.toml`, el workflow SHALL fallar sin publicar nada. Un push sin tag o con otro patrón de tag no SHALL publicar nada.
 
 #### Scenario: Tag válido
 - **WHEN** `Cargo.toml` tiene `version = "0.2.0"` y se hace push del tag `v0.2.0`
-- **THEN** existe el GitHub Release `v0.2.0` con los dos binarios y npm muestra `@yoyiyoniu/skills-manager@0.2.0`
+- **THEN** existe el GitHub Release `v0.2.0` con los dos binarios y npm muestra `@yoyiyoniu/manny@0.2.0`
 
 #### Scenario: Versión desalineada
 - **WHEN** `Cargo.toml` tiene `0.2.0` y se hace push del tag `v0.3.0`

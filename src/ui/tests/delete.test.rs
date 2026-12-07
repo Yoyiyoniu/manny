@@ -26,7 +26,7 @@ fn plugin_children_cannot_be_deleted() {
     let f = fx();
     write(&f.home.join(".config/opencode/plugins/ponytail/skills/review/SKILL.md"), "---\nname: review\n---\n");
     let mut a = app(&f);
-    a.tab = 1;
+    a.tab = 2;
     a.collapsed.clear();
     select(&mut a, "ponytail");
     press(&mut a, KeyCode::Enter);

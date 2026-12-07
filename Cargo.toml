@@ -1,10 +1,10 @@
 [package]
-name = "skills-manager"
+name = "manny"
 version = "0.1.0"
 edition = "2024"
 description = "TUI to list, inspect and enable/disable skills, plugins, subagents and commands of Claude Code, OpenCode and Cursor"
 license = "UNLICENSED"
-repository = "https://github.com/Yoyiyoniu/skills-manager"
+repository = "https://github.com/Yoyiyoniu/manny"
 publish = false
 
 # publish = false oculta el binario a dist; esto lo vuelve a incluir.

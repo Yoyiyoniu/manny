@@ -1,4 +1,4 @@
-# skills-manager
+# manny
 
 A terminal UI to see and switch the skills, plugins, subagents and slash commands that
 Claude Code, OpenCode and Cursor load, globally and for the current project.
@@ -9,16 +9,16 @@ agent, and enabling moves it back.
 ## Run
 
 ```sh
-npx @yoyiyoniu/skills-manager
-bunx @yoyiyoniu/skills-manager
-npm install -g @yoyiyoniu/skills-manager   # then: skills-manager
+npx @yoyiyoniu/manny
+bunx @yoyiyoniu/manny
+npm install -g @yoyiyoniu/manny   # then: manny
 ```
 
 Linux only (x86_64 and aarch64, static musl binaries). The UI uses a GitHub Dark theme
 with its own background, so it needs a terminal with 24-bit color.
 
 ```
-skills-manager [--project <path>]
+manny [--project <path>]
 
   --project <path>  Use <path> as the project root (default: git root of the cwd)
   -h, --help        Print help
@@ -28,12 +28,16 @@ skills-manager [--project <path>]
 Without `--project`, the project root is the nearest parent folder with `.git`, or the
 current folder. When the project root is your home folder, only global items are listed.
 
+The first tab, **All**, lists every agent's items together, each tagged with its agent.
+The other tabs show one agent each. Click a tab or a row to select it, and use the mouse
+wheel to scroll the list.
+
 ## Keys
 
 | Key | In the list | In the detail panel |
 | --- | --- | --- |
 | `↑` `↓` | Move | Scroll |
-| `Tab` `Shift+Tab` | Next / previous agent | Next / previous agent |
+| `Tab` `Shift+Tab` | Next / previous tab | Next / previous tab |
 | `Enter` | Expand a group or plugin, or open the item in `$EDITOR` | |
 | `→` `←` | Focus the detail panel | Back to the list |
 | `Space` | Enable / disable | |
@@ -135,7 +139,7 @@ Releases are built by [cargo-dist](https://github.com/axodotdev/cargo-dist)
 1. Set `version` in `Cargo.toml`, commit and push.
 2. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`.
 3. CI builds both targets, creates the GitHub Release and publishes
-   `@yoyiyoniu/skills-manager` to npm with the `NPM_TOKEN` repository secret.
+   `@yoyiyoniu/manny` to npm with the `NPM_TOKEN` repository secret.
 
 A tag that does not match the `Cargo.toml` version fails without publishing. To check the
 plan locally: `dist plan --tag v0.1.0`.

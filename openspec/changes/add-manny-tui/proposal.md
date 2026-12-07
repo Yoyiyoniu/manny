@@ -6,14 +6,14 @@ Las skills, plugins, subagentes y comandos de los agentes de IA están repartido
 
 ## What Changes
 
-- Nuevo binario Rust `skills-manager` (crate `skills-manager`, edición 2024). La TUI usa `ratatui` y `crossterm`, ambas agregadas con `cargo add ratatui crossterm`.
+- Nuevo binario Rust `manny` (crate `manny`, edición 2024). La TUI usa `ratatui` y `crossterm`, ambas agregadas con `cargo add ratatui crossterm`.
 - Descubre elementos de **Claude Code**, **OpenCode** y **Cursor**, de cuatro tipos (**skills**, **plugins**, **subagentes** y **comandos slash**) y en dos alcances: **global** (`~`) y **proyecto** (la raíz git del cwd, que se puede sobrescribir con `--project <ruta>`).
 - Muestra también los elementos que un agente lee de directorios compartidos (`~/.claude/*`, `~/.agents/skills`, `~/.codex/skills`), marcados como `via .claude`, `via .agents` o `via .codex`.
 - Inspecciona cada elemento: metadatos, contenido completo con scroll, ruta real y origen del symlink. También lo abre en `$EDITOR`.
 - Activa y desactiva **moviendo** el archivo o carpeta a una carpeta `.disabled/` junto al agente. Esa carpeta replica la ruta original, así que restaurar no necesita un archivo de estado. Hay una excepción: los plugins de marketplace o npm de Claude Code y OpenCode se apagan editando su config en el sitio, con edición quirúrgica que conserva comentarios y formato.
 - Desactivar una skill compartida (symlink a `~/.agents/skills`) la apaga en **todos** los agentes, porque mueve la carpeta real y todos los symlinks que apuntan a ella.
 - Solo TUI. No hay subcomandos, solo los flags `--help`, `--version` y `--project <ruta>`. La interfaz está en inglés y se maneja con flechas.
-- Se distribuye con **cargo-dist** (installer npm) como `@yoyiyoniu/skills-manager`, con binarios Linux musl para x86_64 y aarch64. Un tag `vX.Y.Z` en GitHub Actions dispara el GitHub Release y el publish a npm.
+- Se distribuye con **cargo-dist** (installer npm) como `@yoyiyoniu/manny`, con binarios Linux musl para x86_64 y aarch64. Un tag `vX.Y.Z` en GitHub Actions dispara el GitHub Release y el publish a npm.
 - Elimina skills, subagentes, comandos y plugins con la tecla `Supr`, tras confirmar: los archivos van a la papelera del sistema (freedesktop) y los plugins de marketplace o npm se quitan de su config.
 - Fuera de alcance en v1: instalar, copiar entre agentes, subcomandos no interactivos, macOS, Windows, i18n, licencia y publicar en crates.io.
 
@@ -34,4 +34,4 @@ Las skills, plugins, subagentes y comandos de los agentes de IA están repartido
 - Proyecto nuevo, sin código previo. Se crean `Cargo.toml`, `src/`, `dist-workspace.toml`, `.github/workflows/release.yml` y `README.md`.
 - Dependencias: `ratatui` 0.30, `crossterm` 0.29 (la misma versión que re-exporta ratatui), `jsonc-parser` (feature `cst`) y un parser YAML para el frontmatter. Para desarrollo, `tempfile`.
 - Toca archivos del usuario fuera del repo: mueve carpetas y archivos dentro de `~/.claude`, `~/.config/opencode`, `~/.cursor`, `~/.agents` y sus equivalentes en el proyecto, y edita `~/.claude/settings.json`, `.claude/settings*.json` y `opencode.json(c)`.
-- Servicios externos: GitHub Releases del repo `Yoyiyoniu/skills-manager` y el registro npm (scope `@yoyiyoniu`, secreto `NPM_TOKEN`).
+- Servicios externos: GitHub Releases del repo `Yoyiyoniu/manny` y el registro npm (scope `@yoyiyoniu`, secreto `NPM_TOKEN`).

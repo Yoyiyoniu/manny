@@ -58,7 +58,7 @@ pub struct App {
     project: Option<PathBuf>,
     items: Vec<Item>,
     tab: usize,
-    collapsed: HashSet<(Agent, Kind)>,
+    collapsed: HashSet<(Option<Agent>, Kind)>,
     expanded: HashSet<String>,
     selected: usize,
     focus: Focus,
@@ -79,7 +79,7 @@ pub struct App {
 
 impl App {
     pub fn new(home: PathBuf, project: Option<PathBuf>) -> App {
-        let collapsed = Agent::ALL.iter().flat_map(|a| [Kind::Plugin, Kind::Agent, Kind::Command].map(|k| (*a, k))).collect();
+        let collapsed = tab_agents().flat_map(|a| [Kind::Plugin, Kind::Agent, Kind::Command].map(|k| (a, k))).collect();
         let trash = home.join(".local/share/Trash");
         let mut app = App {
             trash,
@@ -121,8 +121,12 @@ impl App {
         self.selected = found.unwrap_or(self.selected.min(rows.len().saturating_sub(1)));
     }
 
-    fn agent(&self) -> Agent {
-        Agent::ALL[self.tab]
+    fn agent(&self) -> Option<Agent> {
+        self.tab.checked_sub(1).map(|i| Agent::ALL[i])
+    }
+
+    fn in_tab(&self, item: &Item) -> bool {
+        self.agent().is_none_or(|a| item.agent == a)
     }
 
     fn matches(&self, item: &Item) -> bool {
@@ -130,14 +134,15 @@ impl App {
         f.is_empty() || item.name.to_lowercase().contains(&f) || item.description.as_ref().is_some_and(|d| d.to_lowercase().contains(&f))
     }
 
-    fn rows_for(&self, agent: Agent) -> Vec<Row> {
+    fn rows(&self) -> Vec<Row> {
+        let agent = self.agent();
         let filtering = !self.filter.is_empty();
         let mut out = vec![];
         for kind in Kind::ALL {
             let idx: Vec<usize> = (0..self.items.len())
                 .filter(|&n| {
                     let i = &self.items[n];
-                    i.agent == agent && i.kind == kind && self.matches(i)
+                    self.in_tab(i) && i.kind == kind && self.matches(i)
                 })
                 .collect();
             if filtering && idx.is_empty() {
@@ -155,10 +160,6 @@ impl App {
             }
         }
         out
-    }
-
-    fn rows(&self) -> Vec<Row> {
-        self.rows_for(self.agent())
     }
 
     fn row_id(&self, r: Row) -> String {
@@ -233,6 +234,10 @@ fn open_editor(terminal: &mut DefaultTerminal, app: &mut App, file: &Path) -> io
     }
     app.reload();
     Ok(())
+}
+
+fn tab_agents() -> impl Iterator<Item = Option<Agent>> {
+    [None].into_iter().chain(Agent::ALL.map(Some))
 }
 
 fn restore() {

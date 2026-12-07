@@ -2,10 +2,10 @@
 
 ## 1. Proyecto y dependencias
 
-- [x] 1.1 Ejecutar `cargo init --name skills-manager` en la raíz del repo (edición 2024). Verificar que `cargo run` imprime el hello world.
+- [x] 1.1 Ejecutar `cargo init --name manny` en la raíz del repo (edición 2024). Verificar que `cargo run` imprime el hello world.
 - [x] 1.2 Ejecutar `cargo add ratatui crossterm`. Verificar que `Cargo.toml` tiene `ratatui = "0.30"` y `crossterm = "0.29"`, y que `cargo tree -d -e normal | grep crossterm` no muestra dos versiones de crossterm.
 - [x] 1.3 Ejecutar `cargo add jsonc-parser --features cst` y `cargo add yaml-rust2`, y luego `cargo add --dev tempfile`. Verificar con `cargo build` sin errores.
-- [x] 1.4 Completar `[package]` con `license = "UNLICENSED"`, `publish = false`, `repository = "https://github.com/Yoyiyoniu/skills-manager"` y `description`, y agregar `.gitignore` con `/target`. Verificar que `cargo build` pasa y que `cargo publish --dry-run` se niega por `publish = false`.
+- [x] 1.4 Completar `[package]` con `license = "UNLICENSED"`, `publish = false`, `repository = "https://github.com/Yoyiyoniu/manny"` y `description`, y agregar `.gitignore` con `/target`. Verificar que `cargo build` pasa y que `cargo publish --dry-run` se niega por `publish = false`.
 - [x] 1.5 Crear los módulos vacíos `model.rs`, `scan.rs`, `toggle.rs`, `config.rs` y `ui.rs`, declarados en `main.rs`. Verificar con `cargo build`.
 
 ## 2. Arranque: flags, TTY y raíz de proyecto
@@ -61,13 +61,13 @@
 
 ## 8. Distribución npm
 
-- [x] 8.1 Instalar cargo-dist 0.34 (`cargo install cargo-dist --locked`) y ejecutar `dist init` con el installer npm, `npm-scope = "@yoyiyoniu"`, `npm-package = "skills-manager"`, los targets `x86_64-unknown-linux-musl` y `aarch64-unknown-linux-musl`, `publish-jobs = ["npm"]` y CI de GitHub. Verificar que existen `dist-workspace.toml` y `.github/workflows/release.yml`, y que `dist plan --tag v0.1.0` lista los dos targets y el paquete npm.
+- [x] 8.1 Instalar cargo-dist 0.34 (`cargo install cargo-dist --locked`) y ejecutar `dist init` con el installer npm, `npm-scope = "@yoyiyoniu"`, `npm-package = "manny"`, los targets `x86_64-unknown-linux-musl` y `aarch64-unknown-linux-musl`, `publish-jobs = ["npm"]` y CI de GitHub. Verificar que existen `dist-workspace.toml` y `.github/workflows/release.yml`, y que `dist plan --tag v0.1.0` lista los dos targets y el paquete npm.
 - [x] 8.2 Si `dist plan` o el primer run de CI marcan que aarch64-musl necesita un runner nativo, agregar `github-custom-runners` con `ubuntu-24.04-arm` y regenerar con `dist generate`. Verificar que `dist plan` pasa sin errores.
-- [x] 8.3 Ejecutar `dist build --artifacts=global --tag v0.1.0` y revisar el `package.json` generado. Verificar que tiene `"name": "@yoyiyoniu/skills-manager"`, `"license": "UNLICENSED"` y un solo `bin` `skills-manager`.
-- [x] 8.4 Escribir `README.md` con el uso (`npx`/`bunx @yoyiyoniu/skills-manager`, `--project`), la tabla de teclas, qué escanea, cómo funciona `.disabled/`, el riesgo de `npx skills update` y de los plugins de cache de Cursor, y los pasos de release. Verificar que cada comando del README corre tal como está escrito.
-- [ ] 8.5 (Acción del usuario) Crear el repo `Yoyiyoniu/skills-manager` en GitHub, hacer push y crear en él el secreto `NPM_TOKEN`, un token de automatización de npm con permiso de publicar en `@yoyiyoniu`. Verificar que `gh secret list` muestra `NPM_TOKEN`.
-- [ ] 8.6 Hacer push del tag `v0.1.0`. Verificar que el workflow termina en verde, que el GitHub Release tiene los dos binarios y sus checksums, y que `npm view @yoyiyoniu/skills-manager version` devuelve `0.1.0`.
-- [ ] 8.7 Hacer un smoke test en contenedores limpios: `docker run --rm -it node:22-alpine npx -y @yoyiyoniu/skills-manager --version` y `docker run --rm -it oven/bun:alpine bunx @yoyiyoniu/skills-manager --version`, más la versión arm64 con `--platform linux/arm64` si qemu está disponible (si no, se deja anotado). Verificar que imprimen `skills-manager 0.1.0`. Si `bunx` falla por postinstall, documentar el workaround en el README y avisar al usuario.
+- [x] 8.3 Ejecutar `dist build --artifacts=global --tag v0.1.0` y revisar el `package.json` generado. Verificar que tiene `"name": "@yoyiyoniu/manny"`, `"license": "UNLICENSED"` y un solo `bin` `manny`.
+- [x] 8.4 Escribir `README.md` con el uso (`npx`/`bunx @yoyiyoniu/manny`, `--project`), la tabla de teclas, qué escanea, cómo funciona `.disabled/`, el riesgo de `npx skills update` y de los plugins de cache de Cursor, y los pasos de release. Verificar que cada comando del README corre tal como está escrito.
+- [ ] 8.5 (Acción del usuario) Crear el repo `Yoyiyoniu/manny` en GitHub, hacer push y crear en él el secreto `NPM_TOKEN`, un token de automatización de npm con permiso de publicar en `@yoyiyoniu`. Verificar que `gh secret list` muestra `NPM_TOKEN`.
+- [ ] 8.6 Hacer push del tag `v0.1.0`. Verificar que el workflow termina en verde, que el GitHub Release tiene los dos binarios y sus checksums, y que `npm view @yoyiyoniu/manny version` devuelve `0.1.0`.
+- [ ] 8.7 Hacer un smoke test en contenedores limpios: `docker run --rm -it node:22-alpine npx -y @yoyiyoniu/manny --version` y `docker run --rm -it oven/bun:alpine bunx @yoyiyoniu/manny --version`, más la versión arm64 con `--platform linux/arm64` si qemu está disponible (si no, se deja anotado). Verificar que imprimen `manny 0.1.0`. Si `bunx` falla por postinstall, documentar el workaround en el README y avisar al usuario.
 
 ## 9. Verificación integral
 

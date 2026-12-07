@@ -42,7 +42,7 @@ fn cursor_cache_plugin_confirmation_repeats_the_note() {
     let f = fx();
     std::fs::create_dir_all(f.home.join(".cursor/plugins/cache/cursor-public/figma/abc")).unwrap();
     let mut a = app(&f);
-    a.tab = 2;
+    a.tab = 3;
     a.collapsed.clear();
     select(&mut a, "figma");
     press(&mut a, KeyCode::Char(' '));

@@ -7,21 +7,21 @@ La interfaz de terminal (en inglés, manejada con flechas) para recorrer los ele
 ## ADDED Requirements
 
 ### Requirement: Flags de arranque
-El binario `skills-manager` SHALL aceptar solo `--help`/`-h`, `--version`/`-V` y `--project <ruta>`. `--help` SHALL imprimir el uso y salir con 0. `--version` SHALL imprimir `skills-manager <versión>` y salir con 0. Un flag desconocido o `--project` sin valor SHALL imprimir el error y el uso en stderr y salir con 2. Sin flags SHALL abrir la TUI.
+El binario `manny` SHALL aceptar solo `--help`/`-h`, `--version`/`-V` y `--project <ruta>`. `--help` SHALL imprimir el uso y salir con 0. `--version` SHALL imprimir `manny <versión>` y salir con 0. Un flag desconocido o `--project` sin valor SHALL imprimir el error y el uso en stderr y salir con 2. Sin flags SHALL abrir la TUI.
 
 #### Scenario: Versión
-- **WHEN** se ejecuta `skills-manager --version` con la versión 0.1.0
-- **THEN** stdout es `skills-manager 0.1.0` y el código de salida es 0
+- **WHEN** se ejecuta `manny --version` con la versión 0.1.0
+- **THEN** stdout es `manny 0.1.0` y el código de salida es 0
 
 #### Scenario: Flag desconocido
-- **WHEN** se ejecuta `skills-manager list`
+- **WHEN** se ejecuta `manny list`
 - **THEN** stderr muestra `unknown argument: list` y el uso, y el código de salida es 2
 
 ### Requirement: Requiere terminal interactiva
-Si stdin o stdout no son una TTY, el sistema SHALL imprimir `skills-manager requires an interactive terminal` en stderr y salir con 1, sin cambiar el modo de la terminal.
+Si stdin o stdout no son una TTY, el sistema SHALL imprimir `manny requires an interactive terminal` en stderr y salir con 1, sin cambiar el modo de la terminal.
 
 #### Scenario: Salida redirigida
-- **WHEN** se ejecuta `skills-manager > out.txt`
+- **WHEN** se ejecuta `manny > out.txt`
 - **THEN** sale con 1 y la terminal queda sin cambios
 
 ### Requirement: Restaurar la terminal
@@ -32,7 +32,7 @@ Al salir, sea normal o por panic, el sistema SHALL restaurar la terminal: salir 
 - **THEN** la terminal queda en modo normal y el mensaje del panic se imprime en stderr
 
 ### Requirement: Layout de pestañas, lista y detalle
-La pantalla SHALL tener: arriba las migas `skills-manager / <raíz de proyecto o no project>` y a su derecha la barra de búsqueda; debajo, la fila de pestañas `Claude Code`, `OpenCode` y `Cursor`. Al centro, a la izquierda, la lista de la pestaña activa y, a la derecha, el panel de detalle del elemento seleccionado. Abajo, la barra inferior. Al arrancar, la pestaña activa SHALL ser `Claude Code`.
+La pantalla SHALL tener: arriba las migas `manny / <raíz de proyecto o no project>` y a su derecha la barra de búsqueda; debajo, la fila de pestañas `Claude Code`, `OpenCode` y `Cursor`. Al centro, a la izquierda, la lista de la pestaña activa y, a la derecha, el panel de detalle del elemento seleccionado. Abajo, la barra inferior. Al arrancar, la pestaña activa SHALL ser `Claude Code`.
 
 #### Scenario: Arranque
 - **WHEN** se abre la TUI

@@ -11,7 +11,7 @@ mod ui;
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 
-const USAGE: &str = "Usage: skills-manager [--project <path>]
+const USAGE: &str = "Usage: manny [--project <path>]
 
 Options:
   --project <path>  Use <path> as the project root (default: git root of the cwd)
@@ -56,7 +56,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let project_flag = match parse_args(&args) {
         Ok(Cmd::Help) => return println!("{USAGE}"),
-        Ok(Cmd::Version) => return println!("skills-manager {}", env!("CARGO_PKG_VERSION")),
+        Ok(Cmd::Version) => return println!("manny {}", env!("CARGO_PKG_VERSION")),
         Ok(Cmd::Run { project }) => project,
         Err(e) => {
             eprintln!("{e}\n\n{USAGE}");
@@ -77,7 +77,7 @@ fn run(project_flag: Option<PathBuf>) -> Result<(), String> {
     let flag = project_flag.map(|p| p.canonicalize().unwrap_or(p));
     let project = project_root(&cwd, flag.as_deref(), &home)?;
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
-        return Err("skills-manager requires an interactive terminal".into());
+        return Err("manny requires an interactive terminal".into());
     }
     ui::run(home, project).map_err(|e| e.to_string())
 }

@@ -2,8 +2,8 @@ use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButto
 use ratatui::layout::Position;
 
 use super::render::{HEADER_H, TABS_H};
-use super::{Action, App, Focus, Mode, Row, Tone};
-use crate::model::{Agent, Kind, State, Toggle};
+use super::{Action, App, Focus, Mode, Row, Tone, tab_agents};
+use crate::model::{Kind, State, Toggle};
 use crate::toggle;
 
 const WHEEL_STEP: usize = 5;
@@ -114,7 +114,7 @@ impl App {
             KeyCode::Up => self.move_to(self.selected.saturating_sub(1)),
             KeyCode::Down => self.move_to((self.selected + 1).min(rows.len().saturating_sub(1))),
             KeyCode::Tab => self.switch_tab(1),
-            KeyCode::BackTab => self.switch_tab(Agent::ALL.len() - 1),
+            KeyCode::BackTab => self.switch_tab(tab_agents().count() - 1),
             KeyCode::Right if matches!(row, Some(Row::Item(_) | Row::Child(..))) => self.focus = Focus::Detail,
             KeyCode::Left => self.focus = Focus::List,
             KeyCode::Enter => self.enter(row),
@@ -136,7 +136,7 @@ impl App {
     }
 
     fn switch_tab(&mut self, step: usize) {
-        self.set_tab((self.tab + step) % Agent::ALL.len());
+        self.set_tab((self.tab + step) % tab_agents().count());
     }
 
     fn set_tab(&mut self, tab: usize) {

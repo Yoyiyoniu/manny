@@ -1,3 +1,5 @@
+#[path = "tests/all.test.rs"]
+mod all;
 #[path = "tests/delete.test.rs"]
 mod delete;
 #[path = "tests/detail.test.rs"]

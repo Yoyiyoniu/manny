@@ -13,7 +13,7 @@ use ratatui::widgets::{
 
 use super::text::{chunks, wrap};
 use super::theme::*;
-use super::{Action, App, Focus, Mode, Row, Tone};
+use super::{Action, App, Focus, Mode, Row, Tone, tab_agents};
 use crate::agents::CURSOR_CACHE_NOTE;
 use crate::model::{Agent, Item, Kind, Scope, State, Toggle};
 
@@ -43,11 +43,11 @@ impl App {
         }
     }
 
-    /// `skills-manager / <proyecto>`, como el `owner / repo` de GitHub.
+    /// `manny / <proyecto>`, como el `owner / repo` de GitHub.
     fn render_crumb(&self, f: &mut Frame, area: Rect) {
         let project = self.project.as_deref().map_or("no project".into(), |p| self.path_text(p));
         let crumb = Line::from(vec![
-            Span::styled(" skills-manager", MUTED),
+            Span::styled(" manny", MUTED),
             Span::styled(" / ", MUTED),
             Span::styled(project, BOLD),
             Span::styled(format!("  v{}", env!("CARGO_PKG_VERSION")), Style::new().fg(FG_FAINT)),
@@ -93,11 +93,12 @@ impl App {
     pub(super) fn tab_spans(&self) -> (Vec<Span<'static>>, Vec<Range<usize>>) {
         let mut spans = vec![Span::raw(" ")];
         let mut ranges = vec![];
-        for (i, &a) in Agent::ALL.iter().enumerate() {
-            let n = self.items.iter().filter(|it| it.agent == a && self.matches(it)).count();
+        for (i, agent) in tab_agents().enumerate() {
+            let n = self.items.iter().filter(|it| agent.is_none_or(|a| it.agent == a) && self.matches(it)).count();
             let start: usize = spans.iter().map(Span::width).sum();
             let on = i == self.tab;
-            spans.push(Span::styled(format!(" {} ", a.label()), if on { BOLD.bg(RAISED) } else { MUTED }));
+            let label = agent.map_or("All", Agent::label);
+            spans.push(Span::styled(format!(" {label} "), if on { BOLD.bg(RAISED) } else { MUTED }));
             spans.push(if on { counter(n) } else { pill(n, RAISED, FG_MUTED) });
             ranges.push(start..spans.iter().map(Span::width).sum());
             spans.push(Span::raw("   "));
@@ -129,6 +130,9 @@ impl App {
                     let mut spans = row_spans(it, "  ");
                     if !it.children.is_empty() {
                         spans.push(Span::styled(if self.expanded.contains(&it.id) { " ▾" } else { " ▸" }, MUTED));
+                    }
+                    if self.agent().is_none() {
+                        spans.push(Span::styled(format!(" · {}", it.agent.label()), MUTED));
                     }
                     ListItem::new(Line::from(spans))
                 }
@@ -284,7 +288,7 @@ impl App {
 
     /// Resumen de un grupo cuando la fila seleccionada es su cabecera.
     fn group_lines(&self, kind: Kind) -> Vec<Line<'static>> {
-        let items: Vec<&Item> = self.items.iter().filter(|i| i.agent == self.agent() && i.kind == kind && self.matches(i)).collect();
+        let items: Vec<&Item> = self.items.iter().filter(|i| self.in_tab(i) && i.kind == kind && self.matches(i)).collect();
         let on = items.iter().filter(|i| i.state == State::Enabled).count();
         let off = items.iter().filter(|i| i.state == State::Disabled).count();
         // Lo que no está habilitado ni deshabilitado es un enlace roto.

@@ -12,7 +12,7 @@ fn clicking_a_tab_switches_to_it() {
     let line = s.lines().nth(3).unwrap();
     let col = line[..line.find("Cursor").unwrap()].chars().count() as u16;
     mouse(&mut a, MouseEventKind::Down(MouseButton::Left), col, 3);
-    assert_eq!(Agent::ALL[a.tab], Agent::Cursor);
+    assert_eq!(a.agent(), Some(Agent::Cursor));
 }
 
 #[test]
@@ -22,6 +22,7 @@ fn going_down_keeps_the_next_five_rows_in_view() {
         skill(&f.home.join(".claude/skills"), &format!("s{n:02}"));
     }
     let mut a = app(&f);
+    a.tab = 1;
     draw(&a);
     let height = a.list_area.get().height as usize;
     let last = a.rows().len() - 1;

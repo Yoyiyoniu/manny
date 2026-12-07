@@ -5,7 +5,7 @@ fn disabled_shared_row_is_dimmed_with_via_tag() {
     let f = fx();
     skill(&f.home.join(".agents/.disabled/skills"), "remotion");
     let mut a = app(&f);
-    a.tab = 2;
+    a.tab = 3;
     let b = draw(&a);
     let s = screen(&a);
     let y = s.lines().position(|l| l.contains("○ remotion [G] via .agents")).expect(&s);
@@ -19,7 +19,7 @@ fn plugins_expand_with_indented_children() {
     let f = fx();
     write(&f.home.join(".config/opencode/plugins/ponytail/skills/review/SKILL.md"), "---\nname: review\n---\n");
     let mut a = app(&f);
-    a.tab = 1;
+    a.tab = 2;
     let header = a.rows().iter().position(|r| matches!(r, Row::Header(Kind::Plugin, _))).unwrap();
     a.selected = header;
     press(&mut a, KeyCode::Enter); // expande el grupo Plugins
@@ -35,7 +35,7 @@ fn tab_cycles_and_focus_moves_to_detail() {
     skill(&f.home.join(".claude/skills"), "tdd");
     let mut a = app(&f);
     press(&mut a, KeyCode::BackTab);
-    assert_eq!(a.tab, 2);
+    assert_eq!(a.tab, 3);
     press(&mut a, KeyCode::Tab);
     assert_eq!(a.tab, 0);
     select(&mut a, "tdd");

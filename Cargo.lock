@@ -658,6 +658,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "manny"
+version = "0.1.0"
+dependencies = [
+ "crossterm",
+ "jsonc-parser",
+ "ratatui",
+ "tempfile",
+ "yaml-rust2",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1304,17 +1315,6 @@ name = "siphasher"
 version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
-
-[[package]]
-name = "skills-manager"
-version = "0.1.0"
-dependencies = [
- "crossterm",
- "jsonc-parser",
- "ratatui",
- "tempfile",
- "yaml-rust2",
-]
 
 [[package]]
 name = "slab"

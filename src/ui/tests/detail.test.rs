@@ -38,7 +38,7 @@ fn detail_of_config_plugin_shows_config_path_without_content() {
     let f = fx();
     write(&f.home.join(".config/opencode/opencode.jsonc"), "{\"plugins\": [\"opencode-foo\"]}");
     let mut a = app(&f);
-    a.tab = 1;
+    a.tab = 2;
     a.collapsed.clear();
     select(&mut a, "opencode-foo");
     let s = screen(&a);
