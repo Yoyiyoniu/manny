@@ -75,6 +75,13 @@
 - [x] 9.2 Copiar `~/.claude`, `~/.config/opencode`, `~/.cursor` y `~/.agents` con `cp -a` a un HOME temporal y ejecutar `HOME=<tmp> cargo run`. Verificar a mano: listado de las tres pestañas, desactivar y reactivar una skill compartida (los tres miembros se mueven y regresan), un plugin de Claude (diff de una línea en settings.json) y un subagente, búsqueda y F5. En ningún momento se toca el HOME real.
 - [x] 9.3 Delegar al subagente `code-auditor` la revisión de todos los archivos tocados (`src/*.rs`, `tests/*`, `Cargo.toml`, `dist-workspace.toml`, `README.md`). Verificar que `cargo test` sigue en verde después de sus cambios.
 
+## 10. Eliminar elementos
+
+- [x] 10.1 Implementar `trash.rs`: mover a `files/` con nombre único, `.trashinfo` freedesktop (ruta codificada, fecha) y restaurar para rollback. Verificar con tests de nombre repetido, contenido del `.trashinfo` y restauración.
+- [x] 10.2 Agregar a `config.rs` la eliminación de plugins: entrada de `installed_plugins.json` por scope/projectPath, clave de `enabledPlugins` y entradas `id`/`-id` de OpenCode, conservando el formato. Verificar con tests de diff mínimo.
+- [x] 10.3 Implementar `toggle::delete` para grupos de archivos, symlinks rotos y plugins por config, con todo o nada. Verificar con los escenarios de `item-removal`, incluido el rollback con un padre de solo lectura.
+- [x] 10.4 En la TUI: `Supr` abre el diálogo rojo con lo que se elimina, `Enter` elimina y `Esc` cancela; los hijos de plugin se rechazan; el pie muestra las teclas que quepan. Verificar con tests de `App::on_key` y de render.
+
 ## Workflow follow-up
 
 - Archivar el change con `/opsx:archive` cuando 8.6 y 8.7 estén verificados.

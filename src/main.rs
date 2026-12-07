@@ -2,6 +2,7 @@ mod config;
 mod model;
 mod scan;
 mod toggle;
+mod trash;
 mod ui;
 
 use std::io::IsTerminal;

@@ -235,7 +235,7 @@ fn claude_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String
         let (on, _) = claude_plugin_state(home, project, &key);
         let install = PathBuf::from(install.unwrap_or_default());
         let state = if on { State::Enabled } else { State::Disabled };
-        let toggle = Toggle::ClaudePlugin { settings, key: key.clone() };
+        let toggle = Toggle::ClaudePlugin { settings, key: key.clone(), scope: scope_str.clone() };
         let mut item = plugin_item(Agent::Claude, scope, format!("Claude:Plugin:{key}:{scope_str}"), key.clone(), install.clone(), state, toggle);
         item.version = version.clone();
         let marketplace = key.split_once('@').map(|(_, m)| m.to_string()).unwrap_or_default();
@@ -256,7 +256,7 @@ fn claude_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String
     items
 }
 
-fn same_path(a: &Path, b: &Path) -> bool {
+pub fn same_path(a: &Path, b: &Path) -> bool {
     a == b || a.canonicalize().is_ok_and(|a| a == b)
 }
 

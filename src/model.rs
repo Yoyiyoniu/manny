@@ -76,7 +76,8 @@ pub enum State {
 pub enum Toggle {
     /// Rutas actuales de todos los miembros que se mueven juntos.
     Files(Vec<PathBuf>),
-    ClaudePlugin { settings: PathBuf, key: String },
+    /// `scope` es el de `installed_plugins.json` (`user`, `project` o `local`).
+    ClaudePlugin { settings: PathBuf, key: String, scope: String },
     OpencodePlugin { config: PathBuf, id: String },
     /// No se puede alternar; el texto es el motivo que se muestra.
     None(String),

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use crate::config;
 use crate::model::{Item, State, Toggle, tilde};
 use crate::scan::{GLOBAL_BASES, PARK, PROJECT_BASES, claude_plugin_state};
+use crate::trash;
 
 /// Las diez bases con carpeta `.disabled/` (cinco globales y cinco de proyecto).
 pub fn bases(home: &Path, project: Option<&Path>) -> Vec<PathBuf> {
@@ -66,6 +67,41 @@ fn move_all(pairs: &[(PathBuf, PathBuf)], home: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Elimina `item`: sus archivos van a la papelera (todo o nada) y los plugins por config salen de su config.
+pub fn delete(item: &Item, home: &Path, project: Option<&Path>, trash_dir: &Path) -> Result<(), String> {
+    match &item.toggle {
+        Toggle::Files(members) => trash_all(members, trash_dir, home),
+        // Un symlink roto no es grupo: solo se manda el link, no lo que apuntaba.
+        Toggle::None(_) if item.state == State::Broken => trash_all(std::slice::from_ref(&item.path), trash_dir, home),
+        Toggle::None(reason) => Err(reason.clone()),
+        Toggle::ClaudePlugin { settings, key, scope } => {
+            // Primero el settings (el que más fácil está roto a mano): si falla, no queda nada a medias.
+            config::remove_enabled_plugin(settings, key)?;
+            config::remove_installed_plugin(&home.join(".claude/plugins/installed_plugins.json"), key, scope, project)
+        }
+        Toggle::OpencodePlugin { config: file, id } => config::remove_plugin_entries(file, id),
+    }
+}
+
+/// Manda todas las rutas a la papelera o ninguna: si una falla, devuelve las anteriores.
+fn trash_all(paths: &[PathBuf], trash_dir: &Path, home: &Path) -> Result<(), String> {
+    let mut done = vec![];
+    for p in paths {
+        match trash::trash(p, trash_dir) {
+            Ok(t) => done.push(t),
+            Err(mut msg) => {
+                for t in done.iter().rev() {
+                    if let Err(e) = trash::untrash(t) {
+                        msg += &format!("; could not restore {} (now at {}): {e}", tilde(&t.original, home), tilde(&t.file, home));
+                    }
+                }
+                return Err(msg);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Activa o desactiva `item`. `Ok(Some(msg))` = hecho, con un aviso para la barra.
 pub fn apply(item: &Item, home: &Path, project: Option<&Path>) -> Result<Option<String>, String> {
     let enable = item.state == State::Disabled;
@@ -79,7 +115,7 @@ pub fn apply(item: &Item, home: &Path, project: Option<&Path>) -> Result<Option<
                 .collect();
             move_all(&pairs, home).map(|()| None)
         }
-        Toggle::ClaudePlugin { settings, key } => {
+        Toggle::ClaudePlugin { settings, key, .. } => {
             config::set_enabled_plugin(settings, key, enable)?;
             let (now, winner) = claude_plugin_state(home, project, key);
             let by = winner.map(|w| tilde(&w, home)).unwrap_or_default();
@@ -262,6 +298,106 @@ mod tests {
         let items = scan(&f.home, None).items;
         apply(find(&items, Agent::OpenCode, "opencode-foo"), &f.home, None).unwrap();
         assert_eq!(fs::read_to_string(&cfg).unwrap(), r#"{"plugins": ["opencode-foo"]}"#);
+    }
+
+    fn trashed(f: &crate::scan::tests::Fx) -> Vec<String> {
+        let mut v: Vec<String> = fs::read_dir(f.home.join(".local/share/Trash/files"))
+            .map(|rd| rd.map(|e| e.unwrap().file_name().to_string_lossy().to_string()).collect())
+            .unwrap_or_default();
+        v.sort();
+        v
+    }
+
+    fn del(f: &crate::scan::tests::Fx, agent: Agent, name: &str) -> Result<(), String> {
+        let items = scan(&f.home, Some(&f.proj)).items;
+        delete(find(&items, agent, name), &f.home, Some(&f.proj), &f.home.join(".local/share/Trash"))
+    }
+
+    #[test]
+    fn delete_shared_skill_trashes_the_whole_group() {
+        let f = fx();
+        shared(&f);
+        del(&f, Agent::Claude, "find-skills").unwrap();
+        for base in [".agents", ".claude", ".cursor"] {
+            assert!(fs::symlink_metadata(f.home.join(base).join("skills/find-skills")).is_err(), "{base}");
+        }
+        assert_eq!(trashed(&f), ["find-skills", "find-skills.2", "find-skills.3"]);
+        assert!(!scan(&f.home, None).items.iter().any(|i| i.name == "find-skills"));
+    }
+
+    #[test]
+    fn delete_parked_items_and_broken_links() {
+        let f = fx();
+        skill(&f.home.join(".claude/.disabled/skills"), "tdd");
+        symlink("/nonexistent/x", &f.home.join(".claude/skills/rota"));
+        del(&f, Agent::Claude, "tdd").unwrap();
+        del(&f, Agent::Claude, "rota").unwrap();
+        assert!(!f.home.join(".claude/.disabled/skills/tdd").exists());
+        assert!(fs::symlink_metadata(f.home.join(".claude/skills/rota")).is_err());
+        assert_eq!(trashed(&f), ["rota", "tdd"]);
+    }
+
+    #[test]
+    fn delete_local_plugins_trashes_their_folder() {
+        let f = fx();
+        write(&f.home.join(".cursor/plugins/local/123/plugin.json"), r#"{"name": "my-local"}"#);
+        del(&f, Agent::Cursor, "my-local").unwrap();
+        assert!(!f.home.join(".cursor/plugins/local/123").exists());
+        assert_eq!(trashed(&f), ["123"]);
+    }
+
+    #[test]
+    fn delete_claude_plugin_edits_config_and_keeps_install_path() {
+        let f = fx();
+        claude_user_plugin(&f);
+        del(&f, Agent::Claude, "vercel@o").unwrap();
+        assert!(!fs::read_to_string(f.home.join(".claude/plugins/installed_plugins.json")).unwrap().contains("vercel@o"));
+        assert!(!fs::read_to_string(f.home.join(".claude/settings.json")).unwrap().contains("vercel@o"));
+        assert!(f.home.join("cache/a").is_dir(), "installPath no se toca");
+        assert!(trashed(&f).is_empty());
+    }
+
+    #[test]
+    fn delete_claude_plugin_with_broken_settings_changes_nothing() {
+        let f = fx();
+        claude_user_plugin(&f);
+        let installed = f.home.join(".claude/plugins/installed_plugins.json");
+        let before = fs::read_to_string(&installed).unwrap();
+        let items = scan(&f.home, None).items;
+        let item = find(&items, Agent::Claude, "vercel@o").clone();
+        fs::write(f.home.join(".claude/settings.json"), "{ roto").unwrap();
+        assert!(delete(&item, &f.home, None, &f.home.join(".local/share/Trash")).is_err());
+        assert_eq!(fs::read_to_string(&installed).unwrap(), before, "installed_plugins.json intacto");
+    }
+
+    #[test]
+    fn delete_opencode_config_plugin() {
+        let f = fx();
+        let cfg = f.home.join(".config/opencode/opencode.json");
+        write(&cfg, r#"{"plugins": ["otro", "opencode-foo", "-opencode-foo"]}"#);
+        del(&f, Agent::OpenCode, "opencode-foo").unwrap();
+        assert_eq!(fs::read_to_string(&cfg).unwrap(), r#"{"plugins": ["otro"]}"#);
+    }
+
+    #[test]
+    fn failed_delete_puts_everything_back() {
+        use std::os::unix::fs::PermissionsExt;
+        let f = fx();
+        shared(&f);
+        let items = scan(&f.home, None).items;
+        let item = find(&items, Agent::Claude, "find-skills").clone();
+        // Se mueven en orden .agents, .claude, .cursor: el tercero falla.
+        let locked = f.home.join(".cursor/skills");
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o555)).unwrap();
+        let bin = f.home.join(".local/share/Trash");
+        let r = delete(&item, &f.home, None, &bin);
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(r.is_err());
+        for base in [".agents", ".claude", ".cursor"] {
+            assert!(f.home.join(base).join("skills/find-skills/SKILL.md").is_file(), "{base} restaurado");
+        }
+        assert!(trashed(&f).is_empty());
+        assert_eq!(fs::read_dir(bin.join("info")).unwrap().count(), 0, "sin .trashinfo huérfanos");
     }
 
     #[test]
