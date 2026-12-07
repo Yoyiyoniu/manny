@@ -111,6 +111,22 @@ cargo clippy --all-targets -- -D warnings
 cargo run -- --project /path/to/repo
 ```
 
+### Code layout
+
+- Submodules use `foo.rs` + `foo/`, never `mod.rs`.
+- Unit tests go in one file per feature, `foo/tests/<feature>.test.rs`. `foo/tests.rs` is the index: it declares each file with `#[path = "tests/<feature>.test.rs"] mod <feature>;` and holds the module's helpers. Fixtures shared across modules live in `src/fixtures.rs`.
+- Items in each file go in this order: `mod`, `use`, `const`, types, `impl`, `pub fn`, private `fn`, `mod tests`.
+- Don't add comments. Names should make the code clear on their own.
+- `cargo fmt` uses `rustfmt.toml` (140 columns). Lints are in `Cargo.toml` (`[lints]`) and `clippy.toml`.
+
+### Adding an agent
+
+Everything an agent scans is described in `src/agents/<agent>.rs` as an `AgentDef`: its base folders, the folders it reads (`Location::own` for its own base, `Location::shared` for one it shares with other agents) and its plugin scanner.
+
+1. In `src/model.rs`, add the variant to `Agent`, to `Agent::ALL` and to `label`.
+2. Create `src/agents/<agent>.rs` with `pub const <AGENT>: AgentDef`.
+3. Add it to `REGISTRY` in `src/agents.rs`.
+
 ## Release
 
 Releases are built by [cargo-dist](https://github.com/axodotdev/cargo-dist)
