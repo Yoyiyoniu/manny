@@ -16,15 +16,15 @@ fn installed(f: &Fx, json: &str) {
 }
 
 fn claude_plugins(f: &Fx) -> String {
-    let a = f.home.join("cache/a").display().to_string();
-    let b = f.home.join("cache/b").display().to_string();
-    let c = f.home.join("cache/c").display().to_string();
+    let a = json_path(&f.home.join("cache/a"));
+    let b = json_path(&f.home.join("cache/b"));
+    let c = json_path(&f.home.join("cache/c"));
     format!(
         r#"{{"version": 2, "plugins": {{
               "vercel@claude-plugins-official": [{{"scope": "user", "installPath": "{a}", "version": "1.0.0"}}],
               "peek@better": [{{"scope": "local", "projectPath": "/otro/proyecto", "installPath": "{b}"}}],
               "mine@team": [{{"scope": "project", "projectPath": "{}", "installPath": "{c}"}}]
             }}}}"#,
-        f.proj.display()
+        json_path(&f.proj)
     )
 }

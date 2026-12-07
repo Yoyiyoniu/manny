@@ -26,14 +26,18 @@ pub fn symlink(target: &str, link: &Path) {
     std::os::unix::fs::symlink(target, link).unwrap();
     #[cfg(windows)]
     {
-        let target = link.parent().unwrap().join(target);
-        let r = if target.is_file() {
+        let resolved = link.parent().unwrap().join(target);
+        let r = if resolved.is_file() {
             std::os::windows::fs::symlink_file(target, link)
         } else {
             std::os::windows::fs::symlink_dir(target, link)
         };
         r.unwrap();
     }
+}
+
+pub fn json_path(path: &Path) -> String {
+    path.display().to_string().replace('\\', r"\\")
 }
 
 pub fn fx() -> Fx {

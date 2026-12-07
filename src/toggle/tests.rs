@@ -26,7 +26,7 @@ fn claude_user_plugin(f: &Fx) {
     fs::create_dir_all(&a).unwrap();
     write(
         &f.home.join(".claude/plugins/installed_plugins.json"),
-        &format!(r#"{{"plugins": {{"vercel@o": [{{"scope": "user", "installPath": "{}"}}]}}}}"#, a.display()),
+        &format!(r#"{{"plugins": {{"vercel@o": [{{"scope": "user", "installPath": "{}"}}]}}}}"#, json_path(&a)),
     );
     write(&f.home.join(".claude/settings.json"), "{\n  \"enabledPlugins\": {\n    \"vercel@o\": true\n  }\n}\n");
 }
