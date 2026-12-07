@@ -23,6 +23,16 @@ fn search_filters_every_tab_and_esc_clears() {
 }
 
 #[test]
+fn search_folds_case_beyond_ascii() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "AÑEJO");
+    let mut a = app(&f);
+    a.filter = "añE".into();
+    let item = a.items.iter().find(|i| i.name == "AÑEJO").unwrap();
+    assert!(a.matches(item));
+}
+
+#[test]
 fn slash_no_longer_opens_search() {
     let f = fx();
     let mut a = app(&f);

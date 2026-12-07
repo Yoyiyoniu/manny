@@ -81,8 +81,10 @@ impl App {
     }
 
     pub(super) fn matches(&self, item: &Item) -> bool {
-        let f = self.filter.to_lowercase();
-        f.is_empty() || item.name.to_lowercase().contains(&f) || item.description.as_ref().is_some_and(|d| d.to_lowercase().contains(&f))
+        if self.filter.is_empty() {
+            return true;
+        }
+        contains_fold(&item.name, &self.filter) || item.description.as_ref().is_some_and(|d| contains_fold(d, &self.filter))
     }
 
     pub(super) fn affected(&self, item: &Item) -> Vec<&Item> {
@@ -129,4 +131,14 @@ impl App {
         self.tone = tone;
         self.status = msg;
     }
+}
+
+fn contains_fold(haystack: &str, needle: &str) -> bool {
+    if needle.is_empty() {
+        return true;
+    }
+    if haystack.is_ascii() && needle.is_ascii() {
+        return haystack.as_bytes().windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle.as_bytes()));
+    }
+    haystack.to_lowercase().contains(&needle.to_lowercase())
 }
