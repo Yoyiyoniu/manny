@@ -7,18 +7,6 @@ pub enum Agent {
     Cursor,
 }
 
-impl Agent {
-    pub const ALL: [Agent; 3] = [Agent::Claude, Agent::OpenCode, Agent::Cursor];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Agent::Claude => "Claude Code",
-            Agent::OpenCode => "OpenCode",
-            Agent::Cursor => "Cursor",
-        }
-    }
-}
-
 /// El orden de las variantes es el orden de los grupos en la lista.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, PartialOrd, Ord)]
 pub enum Kind {
@@ -28,41 +16,10 @@ pub enum Kind {
     Command,
 }
 
-impl Kind {
-    pub const ALL: [Kind; 4] = [Kind::Skill, Kind::Plugin, Kind::Agent, Kind::Command];
-
-    pub fn group(self) -> &'static str {
-        match self {
-            Kind::Skill => "Skills",
-            Kind::Plugin => "Plugins",
-            Kind::Agent => "Agents",
-            Kind::Command => "Commands",
-        }
-    }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Kind::Skill => "skill",
-            Kind::Plugin => "plugin",
-            Kind::Agent => "subagent",
-            Kind::Command => "command",
-        }
-    }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum Scope {
     Global,
     Project,
-}
-
-impl Scope {
-    pub fn tag(self) -> &'static str {
-        match self {
-            Scope::Global => "[G]",
-            Scope::Project => "[P]",
-        }
-    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -77,8 +34,15 @@ pub enum Toggle {
     /// Rutas actuales de todos los miembros que se mueven juntos.
     Files(Vec<PathBuf>),
     /// `scope` es el de `installed_plugins.json` (`user`, `project` o `local`).
-    ClaudePlugin { settings: PathBuf, key: String, scope: String },
-    OpencodePlugin { config: PathBuf, id: String },
+    ClaudePlugin {
+        settings: PathBuf,
+        key: String,
+        scope: String,
+    },
+    OpencodePlugin {
+        config: PathBuf,
+        id: String,
+    },
     /// No se puede alternar; el texto es el motivo que se muestra.
     None(String),
 }
@@ -108,6 +72,49 @@ pub struct Item {
     pub notes: Vec<String>,
     /// Archivo cuyo contenido se muestra y se abre en $EDITOR.
     pub main_file: Option<PathBuf>,
+}
+
+impl Agent {
+    pub const ALL: [Agent; 3] = [Agent::Claude, Agent::OpenCode, Agent::Cursor];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Agent::Claude => "Claude Code",
+            Agent::OpenCode => "OpenCode",
+            Agent::Cursor => "Cursor",
+        }
+    }
+}
+
+impl Kind {
+    pub const ALL: [Kind; 4] = [Kind::Skill, Kind::Plugin, Kind::Agent, Kind::Command];
+
+    pub fn group(self) -> &'static str {
+        match self {
+            Kind::Skill => "Skills",
+            Kind::Plugin => "Plugins",
+            Kind::Agent => "Agents",
+            Kind::Command => "Commands",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Kind::Skill => "skill",
+            Kind::Plugin => "plugin",
+            Kind::Agent => "subagent",
+            Kind::Command => "command",
+        }
+    }
+}
+
+impl Scope {
+    pub fn tag(self) -> &'static str {
+        match self {
+            Scope::Global => "[G]",
+            Scope::Project => "[P]",
+        }
+    }
 }
 
 /// `~/x` en lugar de `/home/u/x`, para mensajes y detalle.

@@ -1,0 +1,39 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use crate::model::{Agent, Item};
+
+pub struct Fx {
+    pub _t: tempfile::TempDir,
+    pub home: PathBuf,
+    pub proj: PathBuf,
+}
+
+pub fn write(path: &Path, text: &str) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
+}
+
+pub fn skill(dir: &Path, name: &str) -> PathBuf {
+    let d = dir.join(name);
+    write(&d.join("SKILL.md"), &format!("---\nname: {name}\ndescription: d {name}\n---\n# {name}\n"));
+    d
+}
+
+pub fn symlink(target: &str, link: &Path) {
+    fs::create_dir_all(link.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(target, link).unwrap();
+}
+
+pub fn fx() -> Fx {
+    let t = tempfile::tempdir().unwrap();
+    let root = t.path().canonicalize().unwrap();
+    let (home, proj) = (root.join("home"), root.join("proj"));
+    fs::create_dir_all(&home).unwrap();
+    fs::create_dir_all(&proj).unwrap();
+    Fx { _t: t, home, proj }
+}
+
+pub fn find<'a>(items: &'a [Item], agent: Agent, name: &str) -> &'a Item {
+    items.iter().find(|i| i.agent == agent && i.name == name).unwrap_or_else(|| panic!("{name} not found in {agent:?}"))
+}
