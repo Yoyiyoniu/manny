@@ -22,15 +22,17 @@ impl App {
         let search_w = (area.width * 2 / 5).max(30.min(area.width));
         let [crumb, search] = Layout::horizontal([Constraint::Min(0), Constraint::Length(search_w)]).areas(header);
         self.render_crumb(f, crumb.inner(Margin { vertical: 1, horizontal: 0 }));
-        self.render_search(f, search);
+        let counts = self.tab_counts();
+        self.render_search(f, search, counts[0].1);
         let [left, middle] = self.split;
         let panels =
             Layout::horizontal([Constraint::Percentage(left), Constraint::Percentage(middle - left), Constraint::Fill(1)]).areas(body);
         self.panels.set(panels);
         let [agents_area, list_area, detail_area] = panels;
-        self.render_agents(f, agents_area);
-        self.render_list(f, list_area);
-        self.render_detail(f, detail_area);
+        let rows = self.rows();
+        self.render_agents(f, agents_area, &counts);
+        self.render_list(f, list_area, &rows);
+        self.render_detail(f, detail_area, &rows);
         self.render_footer(f, foot);
         self.render_selection(f);
         self.render_toast(f, body);

@@ -231,10 +231,10 @@ impl App {
         out
     }
 
-    pub(super) fn render_detail(&self, f: &mut Frame, area: Rect) {
+    pub(super) fn render_detail(&self, f: &mut Frame, area: Rect, rows: &[Row]) {
         let block = self.panel(self.focus == Focus::Detail).padding(Padding::horizontal(1));
         let w = block.inner(area).width as usize;
-        let lines = match self.rows().get(self.selected).copied() {
+        let lines = match rows.get(self.selected).copied() {
             Some(Row::Header(k, _)) => self.group_lines(k),
             Some(Row::Group(g)) => self.group_detail(&self.groups[g], w),
             r => self.item_at(r).map(|it| self.detail_lines(it, w)).unwrap_or_default(),

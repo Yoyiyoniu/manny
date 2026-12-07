@@ -12,9 +12,8 @@ use crate::ui::theme::{ACCENT, BOLD, BORDER, DIMMED, FG_FAINT, FG_MUTED, GREEN, 
 const SCROLL_PADDING: usize = 5;
 
 impl App {
-    pub(super) fn render_list(&self, f: &mut Frame, area: Rect) {
+    pub(super) fn render_list(&self, f: &mut Frame, area: Rect, rows: &[Row]) {
         let filtering = !self.filter.is_empty();
-        let rows = self.rows();
         let list_items: Vec<ListItem> = rows
             .iter()
             .map(|r| match *r {

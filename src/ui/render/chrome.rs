@@ -22,7 +22,7 @@ impl App {
     }
 
     /// Siempre visible: texto de ayuda sin filtro; el filtro y el total de coincidencias con él.
-    pub(super) fn render_search(&self, f: &mut Frame, area: Rect) {
+    pub(super) fn render_search(&self, f: &mut Frame, area: Rect, total: usize) {
         let searching = self.mode == Mode::Search;
         let block = Block::bordered()
             .border_type(BorderType::Rounded)
@@ -33,7 +33,6 @@ impl App {
         let (query, hint) = if self.filter.is_empty() && !searching {
             (Line::styled("Search all agents", Style::new().fg(FG_FAINT)), Line::from(key("Ctrl+F")))
         } else {
-            let total = self.tab_count(None);
             let cursor = Span::styled(if searching { "▏" } else { "" }, Style::new().fg(ACCENT));
             let mut hint = vec![Span::styled(format!("{total} results"), MUTED)];
             if !self.filter.is_empty() {
@@ -47,12 +46,11 @@ impl App {
         f.render_widget(Paragraph::new(hint).alignment(Alignment::Right), inner);
     }
 
-    pub(super) fn render_agents(&self, f: &mut Frame, area: Rect) {
+    pub(super) fn render_agents(&self, f: &mut Frame, area: Rect, counts: &[(Option<Agent>, usize)]) {
         let focused = self.focus == Focus::Agents;
-        let rows: Vec<ListItem> = self
-            .tab_counts()
-            .into_iter()
-            .map(|(agent, n)| {
+        let rows: Vec<ListItem> = counts
+            .iter()
+            .map(|&(agent, n)| {
                 let label = agent.map_or("All", Agent::label);
                 let style = match agent {
                     Some(a) => Style::new().fg(agent_color(a)).add_modifier(Modifier::BOLD),
