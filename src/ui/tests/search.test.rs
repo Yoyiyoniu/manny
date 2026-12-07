@@ -56,3 +56,51 @@ fn q_while_searching_is_text_not_quit() {
     press(&mut a, KeyCode::Char('q'));
     assert!(a.quit);
 }
+
+#[test]
+fn clicking_the_x_clears_the_search() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "tdd");
+    let mut a = app(&f);
+    assert!(!screen(&a).contains('✕'), "sin filtro no hay X");
+    ctrl_f(&mut a);
+    typed(&mut a, "td");
+    let s = screen(&a);
+    let (row, line) = s.lines().enumerate().find(|(_, l)| l.contains('✕')).unwrap();
+    let column = line[..line.find('✕').unwrap()].chars().count() as u16;
+
+    mouse(&mut a, MouseEventKind::Down(MouseButton::Left), column, row as u16);
+    assert_eq!((a.filter.as_str(), &a.mode), ("", &Mode::Normal));
+    assert!(!screen(&a).contains('✕'));
+}
+
+#[test]
+fn pasting_goes_into_the_search_as_one_line() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "tdd");
+    let mut a = app(&f);
+    a.on_paste("q\ttd ");
+    assert_eq!((a.filter.as_str(), &a.mode, a.quit), ("q td", &Mode::Search, false), "pegar fuera de la búsqueda la abre");
+
+    a.on_paste("\nmore");
+    assert_eq!(a.filter, "q tdmore");
+
+    a.on_paste("\x1b[31m!\x07");
+    assert_eq!(a.filter, "q tdmore[31m!", "sin caracteres de control que lleguen a la terminal");
+}
+
+#[test]
+fn ctrl_v_asks_to_paste_except_in_a_confirmation() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "tdd");
+    let mut a = app(&f);
+    let ctrl_v = |a: &mut App| a.on_key(KeyEvent::new(KeyCode::Char('v'), KeyModifiers::CONTROL));
+    ctrl_v(&mut a);
+    assert!(a.paste_requested);
+    assert!(a.filter.is_empty(), "la v no se escribe");
+
+    a.paste_requested = false;
+    a.mode = Mode::Confirm(a.items[0].id.clone(), Action::Delete);
+    ctrl_v(&mut a);
+    assert!(!a.paste_requested);
+}

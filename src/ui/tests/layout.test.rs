@@ -39,21 +39,20 @@ fn paints_github_canvas_background() {
     let f = fx();
     let b = draw(&app(&f));
     assert_eq!(b[(50, 15)].bg, CANVAS, "celda vacía del cuerpo");
-    assert_eq!(b[(99, 29)].bg, CANVAS, "pie");
+    assert_eq!(b[(119, 29)].bg, CANVAS, "pie");
 }
 
 #[test]
 fn active_tab_is_raised_and_others_are_flat() {
     let f = fx();
-    let b = draw(&app(&f));
-    let s = screen(&app(&f));
-    let row = s.lines().position(|l| l.contains("Claude Code") && l.contains("Cursor")).unwrap();
-    let line = s.lines().nth(row).unwrap();
-    let col = |name: &str| line[..line.find(name).unwrap()].chars().count() as u16;
-    assert_eq!(b[(col("All"), row as u16)].bg, RAISED);
-    assert!(b[(col("All"), row as u16)].modifier.contains(Modifier::BOLD));
-    assert_eq!(b[(col("Claude Code"), row as u16)].bg, CANVAS);
-    assert_eq!(b[(col("Cursor"), row as u16)].bg, CANVAS);
+    let a = app(&f);
+    let b = draw(&a);
+    let agents = a.panels.get()[0];
+    let label = |row: u16| (agents.x + 2, agents.y + 1 + row);
+    assert_eq!(b[label(0)].symbol(), "A");
+    assert_eq!(b[label(0)].bg, RAISED);
+    assert_eq!(b[label(3)].symbol(), "C");
+    assert_eq!(b[label(3)].bg, CANVAS);
 }
 
 #[test]

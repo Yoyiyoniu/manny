@@ -28,21 +28,26 @@ manny [--project <path>]
 Without `--project`, the project root is the nearest parent folder with `.git`, or the
 current folder. When the project root is your home folder, only global items are listed.
 
-The first tab, **All**, lists every agent's items together, each tagged with its agent.
-The other tabs show one agent each. Click a tab or a row to select it, and use the mouse
-wheel to scroll the list.
+The screen has three panels: the agents on the left, the list in the middle and the
+detail on the right. **All**, the first agent entry, lists every agent's items together,
+each tagged with its agent. Click a panel to give it the keyboard, click an agent or a row
+to select it, drag the borders between panels to resize them, and use the mouse wheel to
+scroll. Drag over text inside a panel to select it: it is copied to the clipboard when you
+release the button (OSC 52; kitty, foot, WezTerm, Ghostty, Alacritty and xterm support it).
 
 ## Keys
 
 | Key | In the list | In the detail panel |
 | --- | --- | --- |
-| `↑` `↓` | Move | Scroll |
+| `↑` `↓` | Move (in the agents panel: change agent) | Scroll |
 | `Tab` `Shift+Tab` | Next / previous tab | Next / previous tab |
 | `Enter` | Expand a group or plugin, or open the item in `$EDITOR` | |
-| `→` `←` | Focus the detail panel | Back to the list |
+| `→` `←` | Move between the agents, list and detail panels | Back to the list |
+| `s` | Sort by name, state or scope | |
 | `Space` | Enable / disable | |
 | `Delete` | Delete, after confirming | |
 | `Ctrl+F` | Focus the search bar; searches all tabs (`Enter` keeps the filter, `Esc` clears it) | |
+| `Ctrl+V` or paste | Pastes into the search bar, as one line (`Ctrl+V` reads the clipboard with `wl-paste`, `xclip` or `xsel`) | |
 | `F5` | Rescan | Rescan |
 | `q` `Ctrl+C` | Quit | Quit |
 

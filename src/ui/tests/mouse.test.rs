@@ -1,18 +1,13 @@
 use super::*;
 
-fn mouse(app: &mut App, kind: MouseEventKind, column: u16, row: u16) {
-    app.on_mouse(MouseEvent { kind, column, row, modifiers: KeyModifiers::NONE });
-}
-
 #[test]
 fn clicking_a_tab_switches_to_it() {
     let f = fx();
     let mut a = app(&f);
-    let s = screen(&a);
-    let line = s.lines().nth(3).unwrap();
-    let col = line[..line.find("Cursor").unwrap()].chars().count() as u16;
-    mouse(&mut a, MouseEventKind::Down(MouseButton::Left), col, 3);
-    assert_eq!(a.agent(), Some(Agent::Cursor));
+    draw(&a);
+    let agents = a.panels.get()[0];
+    mouse(&mut a, MouseEventKind::Down(MouseButton::Left), agents.x + 2, agents.y + 4);
+    assert_eq!((a.agent(), a.focus), (Some(Agent::Cursor), Focus::Agents));
 }
 
 #[test]
@@ -53,12 +48,66 @@ fn clicking_a_row_selects_it_and_clicking_a_header_folds_it() {
     skill(&f.home.join(".claude/skills"), "tdd");
     let mut a = app(&f);
     draw(&a);
-    let top = a.list_area.get().y;
+    let Rect { x, y: top, .. } = a.list_area.get();
 
-    mouse(&mut a, MouseEventKind::Down(MouseButton::Left), 5, top + 1);
+    mouse(&mut a, MouseEventKind::Down(MouseButton::Left), x + 5, top + 1);
     assert_eq!(a.item_at(a.rows().get(a.selected).copied()).map(|i| i.name.as_str()), Some("tdd"));
 
-    mouse(&mut a, MouseEventKind::Down(MouseButton::Left), 5, top);
+    mouse(&mut a, MouseEventKind::Down(MouseButton::Left), x + 5, top);
     assert_eq!(a.selected, 0);
     assert!(!screen(&a).contains("tdd [G]"), "el grupo Skills se pliega\n{}", screen(&a));
+}
+
+#[test]
+fn clicking_a_panel_gives_it_the_keyboard() {
+    let f = fx();
+    let mut a = app(&f);
+    draw(&a);
+    let [agents, list, detail] = a.panels.get();
+    for (panel, focus) in [(detail, Focus::Detail), (agents, Focus::Agents), (list, Focus::List)] {
+        mouse(&mut a, MouseEventKind::Down(MouseButton::Left), panel.x + 3, panel.bottom() - 2);
+        assert_eq!(a.focus, focus);
+    }
+}
+
+#[test]
+fn dragging_a_border_resizes_the_panels_within_limits() {
+    let f = fx();
+    let mut a = app(&f);
+    draw(&a);
+    let edge = a.panels.get()[0].right() - 1;
+    let y = a.panels.get()[0].y + 5;
+
+    mouse(&mut a, MouseEventKind::Down(MouseButton::Left), edge, y);
+    mouse(&mut a, MouseEventKind::Drag(MouseButton::Left), 36, y);
+    mouse(&mut a, MouseEventKind::Up(MouseButton::Left), 36, y);
+    draw(&a);
+    assert_eq!(a.panels.get()[0].width, 36);
+
+    let edge = a.panels.get()[0].right();
+    mouse(&mut a, MouseEventKind::Down(MouseButton::Left), edge, y);
+    mouse(&mut a, MouseEventKind::Drag(MouseButton::Left), 119, y);
+    assert_eq!(a.split[0], a.split[1] - 10, "la lista nunca baja del mínimo");
+    mouse(&mut a, MouseEventKind::Up(MouseButton::Left), 119, y);
+    mouse(&mut a, MouseEventKind::Drag(MouseButton::Left), 0, y);
+    assert_eq!(a.split[0], a.split[1] - 10, "sin botón pulsado no se arrastra");
+}
+
+#[test]
+fn pointer_shows_what_can_be_clicked_or_dragged() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "tdd");
+    let mut a = app(&f);
+    draw(&a);
+    let [agents, list, detail] = a.panels.get();
+    let mut pointer_at = |column, row| {
+        mouse(&mut a, MouseEventKind::Moved, column, row);
+        a.pointer
+    };
+    assert_eq!(pointer_at(agents.right() - 1, agents.y + 5), "ew-resize");
+    assert_eq!(pointer_at(agents.x + 2, agents.y + 2), "pointer", "fila de agente");
+    assert_eq!(pointer_at(list.x + 5, list.y + 1), "pointer", "fila de la lista");
+    assert_eq!(pointer_at(list.x + 5, list.bottom() - 2), "default", "hueco del panel con el foco");
+    assert_eq!(pointer_at(detail.x + 5, detail.y + 3), "pointer", "panel sin foco");
+    assert_eq!(pointer_at(5, 0), "default", "cabecera");
 }

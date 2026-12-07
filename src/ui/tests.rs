@@ -12,6 +12,10 @@ mod list;
 mod mouse;
 #[path = "tests/search.test.rs"]
 mod search;
+#[path = "tests/select.test.rs"]
+mod select;
+#[path = "tests/sort.test.rs"]
+mod sort;
 #[path = "tests/text.test.rs"]
 mod text;
 #[path = "tests/toggle.test.rs"]
@@ -20,6 +24,7 @@ mod toggle;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
+use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 
 use super::text::wrap;
@@ -40,8 +45,12 @@ fn typed(app: &mut App, s: &str) {
     s.chars().for_each(|c| press(app, KeyCode::Char(c)));
 }
 
+fn mouse(app: &mut App, kind: MouseEventKind, column: u16, row: u16) {
+    app.on_mouse(MouseEvent { kind, column, row, modifiers: KeyModifiers::NONE });
+}
+
 fn draw(app: &App) -> ratatui::buffer::Buffer {
-    draw_sized(app, 100, 30)
+    draw_sized(app, 120, 30)
 }
 
 fn draw_sized(app: &App, w: u16, h: u16) -> ratatui::buffer::Buffer {

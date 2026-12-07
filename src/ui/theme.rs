@@ -10,7 +10,6 @@ pub(super) const FG: Color = Color::Rgb(230, 237, 243); // #e6edf3
 pub(super) const FG_MUTED: Color = Color::Rgb(145, 152, 161); // #9198a1
 pub(super) const FG_FAINT: Color = Color::Rgb(110, 118, 129); // #6e7681
 pub(super) const ACCENT: Color = Color::Rgb(47, 129, 247); // #2f81f7 foco, selección, enlaces
-pub(super) const TAB_LINE: Color = Color::Rgb(247, 129, 102); // #f78166 pestaña activa
 pub(super) const GREEN: Color = Color::Rgb(63, 185, 80); // #3fb950
 pub(super) const GREEN_BG: Color = Color::Rgb(35, 134, 54); // #238636
 pub(super) const RED: Color = Color::Rgb(248, 81, 73); // #f85149

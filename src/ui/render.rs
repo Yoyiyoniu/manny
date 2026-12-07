@@ -1,5 +1,4 @@
 use std::fs;
-use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use ratatui::Frame;
@@ -13,34 +12,100 @@ use ratatui::widgets::{
 
 use super::text::{chunks, wrap};
 use super::theme::*;
-use super::{Action, App, Focus, Mode, Row, Tone, tab_agents};
+use super::{Action, App, Focus, Mode, Row, Selection, TOAST_TIME, Tone, tab_agents};
 use crate::agents::CURSOR_CACHE_NOTE;
 use crate::model::{Agent, Item, Kind, Scope, State, Toggle};
 
-pub(super) const HEADER_H: u16 = 3;
-pub(super) const TABS_H: u16 = 2;
 const SCROLL_PADDING: usize = 5;
+const TOAST_H: u16 = 4;
+const TOAST_CHROME_W: u16 = 4;
+const TOAST_MARGIN_X: u16 = 2;
+const TOAST_MARGIN_Y: u16 = 1;
+const PREVIEW_W: usize = 28;
 
 impl App {
     pub fn render(&self, f: &mut Frame) {
         let area = f.area();
         f.render_widget(Block::new().style(Style::new().bg(CANVAS).fg(FG)), area);
-        let [header, tabs, body, foot] =
-            Layout::vertical([Constraint::Length(HEADER_H), Constraint::Length(TABS_H), Constraint::Min(0), Constraint::Length(1)])
-                .areas(area);
+        let [header, body, foot] = Layout::vertical([Constraint::Length(3), Constraint::Min(0), Constraint::Length(1)]).areas(area);
         // Buscador: 40 % del ancho, al menos 30 columnas y nunca más que la barra entera.
         let search_w = (area.width * 2 / 5).max(30.min(area.width));
         let [crumb, search] = Layout::horizontal([Constraint::Min(0), Constraint::Length(search_w)]).areas(header);
         self.render_crumb(f, crumb.inner(Margin { vertical: 1, horizontal: 0 }));
         self.render_search(f, search);
-        self.render_tabs(f, tabs);
-        let [list_area, detail_area] = Layout::horizontal([Constraint::Percentage(40), Constraint::Percentage(60)]).areas(body);
+        let [left, middle] = self.split;
+        let panels =
+            Layout::horizontal([Constraint::Percentage(left), Constraint::Percentage(middle - left), Constraint::Fill(1)]).areas(body);
+        self.panels.set(panels);
+        let [agents_area, list_area, detail_area] = panels;
+        self.render_agents(f, agents_area);
         self.render_list(f, list_area);
         self.render_detail(f, detail_area);
         self.render_footer(f, foot);
+        self.render_selection(f);
+        self.render_toast(f, body);
         if let Mode::Confirm(id, action) = &self.mode {
             self.render_confirm(f, id, *action);
         }
+    }
+
+    fn render_toast(&self, f: &mut Frame, body: Rect) {
+        let (Some((copied, _)), Some(left)) = (&self.toast, self.toast_left()) else { return };
+        let title = Line::from(vec![
+            Span::styled("✓ ", Style::new().fg(GREEN).add_modifier(Modifier::BOLD)),
+            Span::styled("Copied to clipboard", BOLD),
+        ]);
+        let detail = Line::from(vec![
+            Span::raw("  "),
+            Span::styled(format!("“{}”", preview(copied)), MUTED),
+            Span::styled(format!("  {}", copied_size(copied)), Style::new().fg(FG_FAINT)),
+        ]);
+        let width = (title.width().max(detail.width()) as u16 + TOAST_CHROME_W).min(body.width);
+        let area = Rect {
+            x: body.right().saturating_sub(width + TOAST_MARGIN_X),
+            y: body.bottom().saturating_sub(TOAST_H + TOAST_MARGIN_Y),
+            width,
+            height: TOAST_H,
+        }
+        .intersection(body);
+        let block = Block::bordered()
+            .border_type(BorderType::Rounded)
+            .border_style(Style::new().fg(BORDER))
+            .style(Style::new().bg(OVERLAY))
+            .padding(Padding::horizontal(1));
+        f.render_widget(Clear, area);
+        f.render_widget(Paragraph::new(vec![title, detail]).block(block), area);
+
+        let track = area.width.saturating_sub(2);
+        let remaining = (f64::from(track) * left.as_secs_f64() / TOAST_TIME.as_secs_f64()).ceil() as u16;
+        let bottom = area.bottom().saturating_sub(1);
+        let start = area.x + 1;
+        for x in start..start + remaining.min(track) {
+            f.buffer_mut()[(x, bottom)].set_symbol("━").set_fg(GREEN);
+        }
+    }
+
+    fn render_selection(&self, f: &mut Frame) {
+        let Some(Selection { area, anchor, head }) = self.selection.filter(|s| s.anchor != s.head) else {
+            self.selected_text.take();
+            return;
+        };
+        let (start, end) = if (anchor.y, anchor.x) <= (head.y, head.x) { (anchor, head) } else { (head, anchor) };
+        let buffer = f.buffer_mut();
+        let lines: Vec<String> = (start.y..=end.y)
+            .map(|y| {
+                let from = if y == start.y { start.x } else { area.x };
+                let to = if y == end.y { end.x } else { area.right() - 1 };
+                let mut line = String::new();
+                for x in from..=to {
+                    let cell = &mut buffer[(x, y)];
+                    line.push_str(cell.symbol());
+                    cell.modifier.insert(Modifier::REVERSED);
+                }
+                line.trim_end().to_string()
+            })
+            .collect();
+        self.selected_text.replace(lines.join("\n"));
     }
 
     /// `manny / <proyecto>`, como el `owner / repo` de GitHub.
@@ -69,41 +134,41 @@ impl App {
         } else {
             let total = self.items.iter().filter(|i| self.matches(i)).count();
             let cursor = Span::styled(if searching { "▏" } else { "" }, Style::new().fg(ACCENT));
-            (Line::from(vec![Span::styled(self.filter.clone(), TEXT), cursor]), Line::styled(format!("{total} results"), MUTED))
+            let mut hint = vec![Span::styled(format!("{total} results"), MUTED)];
+            if !self.filter.is_empty() {
+                hint.push(Span::styled("  ✕", BOLD));
+            }
+            (Line::from(vec![Span::styled(self.filter.clone(), TEXT), cursor]), Line::from(hint))
         };
+        let clear = Rect { x: inner.right().saturating_sub(1), y: inner.y, width: 2, height: 1 };
+        self.clear_search.set((!self.filter.is_empty()).then_some(clear));
         f.render_widget(query, inner);
         f.render_widget(Paragraph::new(hint).alignment(Alignment::Right), inner);
     }
 
-    /// Pestañas con contador y la activa subrayada en coral sobre una línea de borde.
-    fn render_tabs(&self, f: &mut Frame, area: Rect) {
-        let (spans, ranges) = self.tab_spans();
-        let active = &ranges[self.tab];
-        let [labels, line] = Layout::vertical([Constraint::Length(1), Constraint::Length(1)]).areas(area);
-        f.render_widget(Line::from(spans), labels);
-        let rest = (area.width as usize).saturating_sub(active.end);
-        let underline = Line::from(vec![
-            Span::styled("─".repeat(active.start), Style::new().fg(BORDER)),
-            Span::styled("━".repeat(active.len()), Style::new().fg(TAB_LINE)),
-            Span::styled("─".repeat(rest), Style::new().fg(BORDER)),
-        ]);
-        f.render_widget(underline, line);
+    fn render_agents(&self, f: &mut Frame, area: Rect) {
+        let focused = self.focus == Focus::Agents;
+        let rows: Vec<ListItem> = self
+            .tab_counts()
+            .into_iter()
+            .map(|(label, n)| ListItem::new(Line::from(vec![Span::styled(label, BOLD), Span::raw(" "), counter(n)])))
+            .collect();
+        let bar = Span::styled("▌", Style::new().fg(if focused { ACCENT } else { FG_FAINT }));
+        let list = List::new(rows)
+            .block(self.panel(focused))
+            .highlight_style(Style::new().bg(RAISED))
+            .highlight_symbol(Line::from(bar))
+            .highlight_spacing(HighlightSpacing::Always);
+        f.render_stateful_widget(list, area, &mut ListState::default().with_selected(Some(self.tab)));
     }
 
-    pub(super) fn tab_spans(&self) -> (Vec<Span<'static>>, Vec<Range<usize>>) {
-        let mut spans = vec![Span::raw(" ")];
-        let mut ranges = vec![];
-        for (i, agent) in tab_agents().enumerate() {
-            let n = self.items.iter().filter(|it| agent.is_none_or(|a| it.agent == a) && self.matches(it)).count();
-            let start: usize = spans.iter().map(Span::width).sum();
-            let on = i == self.tab;
-            let label = agent.map_or("All", Agent::label);
-            spans.push(Span::styled(format!(" {label} "), if on { BOLD.bg(RAISED) } else { MUTED }));
-            spans.push(if on { counter(n) } else { pill(n, RAISED, FG_MUTED) });
-            ranges.push(start..spans.iter().map(Span::width).sum());
-            spans.push(Span::raw("   "));
-        }
-        (spans, ranges)
+    fn tab_counts(&self) -> Vec<(&'static str, usize)> {
+        tab_agents()
+            .map(|agent| {
+                let n = self.items.iter().filter(|it| agent.is_none_or(|a| it.agent == a) && self.matches(it)).count();
+                (agent.map_or("All", Agent::label), n)
+            })
+            .collect()
     }
 
     fn panel(&self, focused: bool) -> Block<'static> {
@@ -146,8 +211,9 @@ impl App {
             .collect();
         let focused = self.focus == Focus::List;
         let bar = Span::styled("▌", Style::new().fg(if focused { ACCENT } else { FG_FAINT }));
+        let sort = Line::styled(format!(" sort: {} (s) ", self.sort.label()), MUTED).right_aligned();
         let list = List::new(list_items)
-            .block(self.panel(focused))
+            .block(self.panel(focused).title_top(sort))
             .highlight_style(Style::new().bg(RAISED))
             .highlight_symbol(Line::from(bar))
             .highlight_spacing(HighlightSpacing::Always)
@@ -318,9 +384,10 @@ impl App {
 
     fn render_footer(&self, f: &mut Frame, area: Rect) {
         let keys: &[(&str, &str)] = match (&self.mode, self.focus) {
-            (Mode::Search, _) => &[("Enter", "keep"), ("Esc", "clear")],
+            (Mode::Search, _) => &[("Enter", "keep"), ("Esc", "clear"), ("Ctrl+V", "paste")],
             (Mode::Confirm(..), _) => &[("Enter", "confirm"), ("Esc", "cancel")],
             (Mode::Normal, Focus::Detail) => &[("↑↓", "scroll"), ("←", "back"), ("q", "quit")],
+            (Mode::Normal, Focus::Agents) => &[("↑↓", "agent"), ("→", "list"), ("q", "quit")],
             (Mode::Normal, Focus::List) => &[
                 ("Tab", "agent"),
                 ("Enter", "open"),
@@ -421,4 +488,21 @@ fn row_spans(it: &Item, indent: &'static str) -> Vec<Span<'static>> {
     ];
     spans.extend(it.via.map(|v| Span::styled(format!(" {v}"), MUTED)));
     spans
+}
+
+fn preview(copied: &str) -> String {
+    let flat = copied.split_whitespace().collect::<Vec<_>>().join(" ");
+    match flat.char_indices().nth(PREVIEW_W) {
+        Some((cut, _)) => format!("{}…", &flat[..cut]),
+        None => flat,
+    }
+}
+
+fn copied_size(copied: &str) -> String {
+    let plural = |n: usize, word: &str| format!("{n} {word}{}", if n == 1 { "" } else { "s" });
+    let chars = plural(copied.chars().count(), "character");
+    match copied.lines().count() {
+        0 | 1 => chars,
+        lines => format!("{} · {chars}", plural(lines, "line")),
+    }
 }

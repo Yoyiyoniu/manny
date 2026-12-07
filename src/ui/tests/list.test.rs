@@ -46,7 +46,11 @@ fn tab_cycles_and_focus_moves_to_detail() {
     press(&mut a, KeyCode::Left);
     assert_eq!(a.focus, Focus::List);
     press(&mut a, KeyCode::Left);
-    assert_eq!(a.focus, Focus::List, "← en la lista no hace nada");
+    assert_eq!(a.focus, Focus::Agents);
+    press(&mut a, KeyCode::Down);
+    assert_eq!((a.tab, a.focus), (1, Focus::Agents));
+    press(&mut a, KeyCode::Right);
+    assert_eq!(a.focus, Focus::List);
 }
 
 #[test]
