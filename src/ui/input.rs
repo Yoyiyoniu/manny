@@ -394,12 +394,9 @@ impl App {
     }
 
     fn request_toggle_item(&mut self, item: &Item) {
-        let id = item.id.clone();
         match &item.toggle {
             Toggle::None(reason) => self.say(Tone::Warn, reason.clone()),
-            Toggle::Files(m) if m.len() > 1 => self.mode = Mode::Confirm(id, Action::Toggle),
-            _ if item.kind == Kind::Plugin => self.mode = Mode::Confirm(id, Action::Toggle),
-            _ => self.apply(&id),
+            _ => self.mode = Mode::Confirm(item.id.clone(), Action::Toggle),
         }
     }
 

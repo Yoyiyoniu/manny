@@ -10,6 +10,8 @@ fn space_opens_the_agents_panel_and_toggles_the_selected_location() {
     press(&mut a, KeyCode::Char(' '));
     assert_eq!((a.focus, a.mode.clone()), (Focus::Detail, Mode::Normal));
     press(&mut a, KeyCode::Char(' '));
+    assert!(matches!(a.mode, Mode::Confirm(_, Action::Toggle)));
+    press(&mut a, KeyCode::Enter);
     assert_eq!(a.mode, Mode::Normal);
     assert!(f.home.join(".claude/.disabled/agents/reviewer.md").is_file());
     let m = a.members(&a.groups[selected_group(&a)])[0];
@@ -31,6 +33,7 @@ fn shared_skill_asks_for_confirmation() {
     for p in ["~/.agents/skills/find-skills", "~/.claude/skills/find-skills", "~/.cursor/skills/find-skills"] {
         assert!(s.contains(p), "{p}\n{s}");
     }
+    assert!(s.contains("affects"), "agentes afectados\n{s}");
     assert!(f.home.join(".claude/skills/find-skills").exists(), "nada se mueve antes de confirmar");
     press(&mut a, KeyCode::Esc);
     assert_eq!(a.mode, Mode::Normal);

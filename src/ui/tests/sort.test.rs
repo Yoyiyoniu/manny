@@ -11,6 +11,7 @@ fn s_cycles_the_sort_and_keeps_the_selection() {
     select(&mut a, "a-off");
     press(&mut a, KeyCode::Char(' '));
     press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Enter);
     let names = |a: &App| {
         a.rows()
             .iter()

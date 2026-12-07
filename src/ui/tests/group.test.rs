@@ -31,6 +31,7 @@ fn mixed_group_is_marked_half() {
     select_member(&mut a, "dup", Agent::Claude);
     press(&mut a, KeyCode::Right);
     press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Enter);
     assert!(screen(&a).contains("◐ dup [G]"), "{}", screen(&a));
 }
 
@@ -59,6 +60,71 @@ fn detail_selection_bar_matches_the_agent_color() {
 }
 
 #[test]
+fn enabled_dot_uses_the_agent_color() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "tdd");
+    let mut a = app(&f);
+    select(&mut a, "tdd");
+    press(&mut a, KeyCode::Right);
+    let s = screen(&a);
+    let detail = a.panels.get()[2];
+    let (x, y) = s
+        .lines()
+        .enumerate()
+        .find_map(|(y, l)| {
+            let col = l[..l.find("Claude Code")?].chars().count() as u16;
+            (col >= detail.x).then_some((col, y as u16))
+        })
+        .unwrap();
+    let b = draw(&a);
+    assert_eq!(b[(x - 2, y)].symbol(), "●");
+    assert_eq!(b[(x - 2, y)].fg, crate::ui::theme::agent_color(Agent::Claude));
+}
+
+#[test]
+fn detail_lists_enabled_locations_first() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "dup");
+    skill(&f.home.join(".agents/skills"), "dup");
+    let mut a = app(&f);
+    select(&mut a, "dup");
+    let Row::Group(g) = a.rows()[a.selected] else { panic!() };
+    let members = a.members(&a.groups[g]);
+    a.detail_sel = members.iter().position(|&m| a.items[m].agent == Agent::Claude).unwrap();
+    press(&mut a, KeyCode::Right);
+    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Enter);
+    let Row::Group(g) = a.rows()[a.selected] else { panic!() };
+    let ranks: Vec<u8> = a
+        .members(&a.groups[g])
+        .iter()
+        .map(|&m| match a.items[m].state {
+            State::Enabled => 0,
+            State::Disabled => 1,
+            State::Broken => 2,
+        })
+        .collect();
+    assert!(ranks.windows(2).all(|w| w[0] <= w[1]), "{ranks:?}");
+    assert_eq!((ranks[0], ranks[ranks.len() - 1]), (0, 1));
+}
+
+#[test]
+fn affected_lists_the_agents_sharing_the_path() {
+    let f = fx();
+    skill(&f.home.join(".agents/skills"), "find-skills");
+    symlink("../../.agents/skills/find-skills", &f.home.join(".claude/skills/find-skills"));
+    symlink("../../.agents/skills/find-skills", &f.home.join(".cursor/skills/find-skills"));
+    let mut a = app(&f);
+    select(&mut a, "find-skills");
+    let Row::Group(g) = a.rows()[a.selected] else { panic!() };
+    let item = a.items[a.members(&a.groups[g])[0]].clone();
+    let affected: Vec<Agent> = a.affected(&item).iter().map(|i| i.agent).collect();
+    for agent in Agent::ALL {
+        assert!(affected.contains(&agent), "falta {agent:?}");
+    }
+}
+
+#[test]
 fn detail_lists_agents_without_the_skill_as_not_installed() {
     let f = fx();
     skill(&f.home.join(".cursor/skills"), "cursor-only");
@@ -78,6 +144,7 @@ fn toggling_one_location_leaves_the_other_copy() {
     select_member(&mut a, "dup", Agent::Claude);
     press(&mut a, KeyCode::Right);
     press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Enter);
     assert!(!f.home.join(".claude/skills/dup").exists());
     assert!(f.home.join(".agents/skills/dup").exists());
 }

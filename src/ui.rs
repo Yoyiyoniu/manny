@@ -250,7 +250,22 @@ impl App {
     }
 
     fn members(&self, g: &Group) -> Vec<usize> {
-        self.members_for(g, self.agent())
+        let mut members = self.members_for(g, self.agent());
+        members.sort_by_key(|&m| match self.items[m].state {
+            State::Enabled => 0,
+            State::Disabled => 1,
+            State::Broken => 2,
+        });
+        members
+    }
+
+    fn affected(&self, item: &Item) -> Vec<&Item> {
+        match &item.toggle {
+            Toggle::Files(moved) => {
+                self.items.iter().filter(|i| matches!(&i.toggle, Toggle::Files(p) if p.iter().any(|x| moved.contains(x)))).collect()
+            }
+            _ => self.items.iter().filter(|i| i.id == item.id).collect(),
+        }
     }
 
     fn group_matches(&self, g: &Group) -> bool {

@@ -463,7 +463,7 @@ impl App {
         for (i, &m) in members.iter().enumerate() {
             let it = &self.items[m];
             let selected = i == sel;
-            let (marker, marker_style) = state_marker(it.state);
+            let (marker, marker_style) = state_marker(it.state, it.agent);
             let bar = if selected { Span::styled("▌", Style::new().fg(agent_color(it.agent))) } else { Span::raw(" ") };
             let mut line = vec![
                 Span::raw(" "),
@@ -614,6 +614,25 @@ impl App {
         };
         lines.push(Line::styled(label, MUTED));
         lines.extend(paths.into_iter().map(|p| Line::styled(format!("  {}", self.path_text(p)), TEXT)));
+        if !delete {
+            let affected = self.affected(&it);
+            if affected.len() > 1 {
+                lines.push(Line::default());
+                lines.push(Line::styled("affects", MUTED));
+                for a in affected {
+                    let (marker, marker_style) = state_marker(a.state, a.agent);
+                    let mut spans = vec![
+                        Span::raw("  "),
+                        Span::styled(marker, marker_style),
+                        Span::styled(format!(" {:<11}", a.agent.label()), Style::new().fg(agent_color(a.agent))),
+                    ];
+                    if let Some(v) = a.via {
+                        spans.push(Span::styled(format!(" {v}"), MUTED));
+                    }
+                    lines.push(Line::from(spans));
+                }
+            }
+        }
         if it.notes.iter().any(|n| n == CURSOR_CACHE_NOTE) && !delete {
             lines.push(Line::default());
             lines.push(Line::styled(CURSOR_CACHE_NOTE, Style::new().fg(YELLOW)));
@@ -637,7 +656,7 @@ impl App {
 
 /// Marcador de estado, nombre, alcance y `via`. Las filas desactivadas van atenuadas.
 fn row_spans(it: &Item, indent: &'static str) -> Vec<Span<'static>> {
-    let (marker, marker_style) = state_marker(it.state);
+    let (marker, marker_style) = state_marker(it.state, it.agent);
     let text = if it.state == State::Disabled { DIMMED } else { TEXT };
     let mut spans = vec![
         Span::raw(indent),
@@ -649,9 +668,9 @@ fn row_spans(it: &Item, indent: &'static str) -> Vec<Span<'static>> {
     spans
 }
 
-fn state_marker(state: State) -> (&'static str, Style) {
+fn state_marker(state: State, agent: Agent) -> (&'static str, Style) {
     match state {
-        State::Enabled => ("●", Style::new().fg(GREEN)),
+        State::Enabled => ("●", Style::new().fg(agent_color(agent))),
         State::Disabled => ("○", DIMMED),
         State::Broken => ("✗", Style::new().fg(RED)),
     }

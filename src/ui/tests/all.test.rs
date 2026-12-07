@@ -14,6 +14,7 @@ fn all_tab_groups_by_name_and_toggles_one_agent() {
     let members = a.members(&a.groups[selected_group(&a)]);
     a.detail_sel = members.iter().position(|&m| a.items[m].agent == Agent::OpenCode).unwrap();
     press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Enter);
     let state = |a: &App, agent| a.items.iter().find(|i| i.name == "tdd" && i.agent == agent).map(|i| i.state);
     assert_eq!(state(&a, Agent::OpenCode), Some(State::Disabled), "{}", a.status);
     assert_eq!(state(&a, Agent::Claude), Some(State::Disabled), "el path compartido se apaga para todos");
