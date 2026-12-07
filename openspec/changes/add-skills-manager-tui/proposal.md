@@ -14,13 +14,15 @@ Las skills, plugins, subagentes y comandos de los agentes de IA están repartido
 - Desactivar una skill compartida (symlink a `~/.agents/skills`) la apaga en **todos** los agentes, porque mueve la carpeta real y todos los symlinks que apuntan a ella.
 - Solo TUI. No hay subcomandos, solo los flags `--help`, `--version` y `--project <ruta>`. La interfaz está en inglés y se maneja con flechas.
 - Se distribuye con **cargo-dist** (installer npm) como `@yoyiyoniu/skills-manager`, con binarios Linux musl para x86_64 y aarch64. Un tag `vX.Y.Z` en GitHub Actions dispara el GitHub Release y el publish a npm.
-- Fuera de alcance en v1: instalar, desinstalar, copiar entre agentes, subcomandos no interactivos, macOS, Windows, i18n, licencia y publicar en crates.io.
+- Elimina skills, subagentes, comandos y plugins con la tecla `Supr`, tras confirmar: los archivos van a la papelera del sistema (freedesktop) y los plugins de marketplace o npm se quitan de su config.
+- Fuera de alcance en v1: instalar, copiar entre agentes, subcomandos no interactivos, macOS, Windows, i18n, licencia y publicar en crates.io.
 
 ## Capabilities
 
 ### New Capabilities
 - `item-discovery`: dónde y cómo se encuentran las skills, plugins, subagentes y comandos de cada agente en cada alcance. Cubre los directorios de compatibilidad, el contenido de los plugins y cómo se detecta si un elemento está activo o desactivado.
 - `item-toggle`: activar y desactivar elementos con la carpeta de estacionamiento o con la edición de config de los plugins, incluidas las skills compartidas por symlink, los conflictos y el rollback ante fallos.
+- `item-removal`: eliminar elementos, ya sea mandando archivos y carpetas a la papelera del sistema o quitando plugins de su config, con todo o nada ante fallos.
 - `tui`: la interfaz de terminal. Cubre layout, pestañas, lista agrupada, panel de detalle, teclas, búsqueda, confirmaciones, `$EDITOR`, refresco y flags de arranque.
 - `npm-distribution`: empaquetado, targets, release y publicación en npm para ejecutar con `npx`/`bunx`.
 
