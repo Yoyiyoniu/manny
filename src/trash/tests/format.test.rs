@@ -1,4 +1,6 @@
-use super::*;
+use std::path::Path;
+
+use crate::trash::freedesktop::{encode, utc};
 
 #[test]
 fn utc_formats_deletion_date() {

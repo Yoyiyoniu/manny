@@ -29,7 +29,7 @@ impl App {
 
     pub(super) fn delete(&mut self, id: &str) {
         let Some(item) = self.resolve_item(id, Action::Delete) else { return };
-        match toggle::delete(&item, &self.home, self.project.as_deref(), &self.trash) {
+        match toggle::delete(&item, &self.home, self.project.as_deref(), self.trash.as_deref()) {
             Ok(()) => self.say(Tone::Ok, format!("deleted {}", item.name)),
             Err(e) => self.say(Tone::Err, e),
         }

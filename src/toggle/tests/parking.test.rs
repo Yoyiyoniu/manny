@@ -51,6 +51,7 @@ fn conflict_aborts_without_moving() {
     assert!(f.home.join(".claude/.disabled/skills/tdd/SKILL.md").is_file());
 }
 
+#[cfg(unix)]
 #[test]
 fn failed_move_rolls_back_previous_ones() {
     use std::os::unix::fs::PermissionsExt;

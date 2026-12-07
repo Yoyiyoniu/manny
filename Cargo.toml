@@ -25,6 +25,9 @@ jsonc-parser = { version = "0.34.2", features = ["cst"] }
 ratatui = "0.30.2"
 yaml-rust2 = "0.13.2"
 
+[target.'cfg(windows)'.dependencies]
+trash = "5"
+
 [dev-dependencies]
 tempfile = "3.27.0"
 

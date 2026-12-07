@@ -16,7 +16,7 @@ fn claude_plugin_still_enabled_by_higher_precedence_file() {
     write(&f.proj.join(".claude/settings.json"), r#"{"enabledPlugins": {"vercel@o": true}}"#);
     let items = scan(&f.home, Some(&f.proj)).items;
     let msg = apply(find(&items, Agent::Claude, "vercel@o"), &f.home, Some(&f.proj)).unwrap();
-    assert_eq!(msg, Some(format!("still enabled by {}", f.proj.join(".claude/settings.json").display())));
+    assert_eq!(msg, Some(format!("still enabled by {}", tilde(&f.proj.join(".claude/settings.json"), &f.home))));
 }
 
 #[test]

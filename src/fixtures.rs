@@ -22,7 +22,18 @@ pub fn skill(dir: &Path, name: &str) -> PathBuf {
 
 pub fn symlink(target: &str, link: &Path) {
     fs::create_dir_all(link.parent().unwrap()).unwrap();
+    #[cfg(unix)]
     std::os::unix::fs::symlink(target, link).unwrap();
+    #[cfg(windows)]
+    {
+        let target = link.parent().unwrap().join(target);
+        let r = if target.is_file() {
+            std::os::windows::fs::symlink_file(target, link)
+        } else {
+            std::os::windows::fs::symlink_dir(target, link)
+        };
+        r.unwrap();
+    }
 }
 
 pub fn fx() -> Fx {

@@ -13,7 +13,7 @@ use crate::scan::scan;
 impl App {
     pub fn new(home: PathBuf, project: Option<PathBuf>) -> App {
         let collapsed = tab_agents().flat_map(|a| [Kind::Plugin, Kind::Agent, Kind::Command].map(|k| (a, k))).collect();
-        let trash = home.join(".local/share/Trash");
+        let trash = crate::trash::default_dir(&home);
         let mut app = App {
             trash,
             home,

@@ -33,7 +33,7 @@ use super::text::wrap;
 use super::theme::{CANVAS, RAISED};
 use super::*;
 use crate::fixtures::*;
-use crate::model::State;
+use crate::model::{State, tilde};
 
 fn press(app: &mut App, code: KeyCode) {
     app.on_key(KeyEvent::new(code, KeyModifiers::NONE));

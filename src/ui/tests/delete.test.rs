@@ -16,7 +16,10 @@ fn delete_asks_then_moves_to_trash() {
     press(&mut a, KeyCode::Delete);
     press(&mut a, KeyCode::Enter);
     assert!(!f.home.join(".claude/agents/reviewer.md").exists());
+    #[cfg(all(unix, not(target_os = "macos")))]
     assert!(f.home.join(".local/share/Trash/files/reviewer.md").exists());
+    #[cfg(target_os = "macos")]
+    assert!(f.home.join(".Trash/reviewer.md").exists());
     assert!(!a.items.iter().any(|i| i.name == "reviewer"));
     assert!(screen(&a).contains("deleted reviewer"));
 }

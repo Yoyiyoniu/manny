@@ -50,6 +50,7 @@ fn missing_dirs_are_silent_and_broken_links_are_listed() {
     assert_eq!(x.toggle, crate::model::Toggle::None("broken link".into()));
 }
 
+#[cfg(unix)]
 #[test]
 fn unreadable_dir_warns_and_keeps_scanning() {
     use std::os::unix::fs::PermissionsExt;

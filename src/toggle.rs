@@ -30,11 +30,11 @@ pub fn unpark(path: &Path, bases: &[PathBuf]) -> Option<PathBuf> {
 }
 
 /// Elimina `item`: sus archivos van a la papelera (todo o nada) y los plugins por config salen de su config.
-pub fn delete(item: &Item, home: &Path, project: Option<&Path>, trash_dir: &Path) -> Result<(), String> {
+pub fn delete(item: &Item, home: &Path, project: Option<&Path>, trash_dir: Option<&Path>) -> Result<(), String> {
     match &item.toggle {
-        Toggle::Files(members) => trash_all(members, trash_dir, home),
+        Toggle::Files(members) => trash_all(members, trash_dir),
         // Un symlink roto no es grupo: solo se manda el link, no lo que apuntaba.
-        Toggle::None(_) if item.state == State::Broken => trash_all(std::slice::from_ref(&item.path), trash_dir, home),
+        Toggle::None(_) if item.state == State::Broken => trash_all(std::slice::from_ref(&item.path), trash_dir),
         Toggle::None(reason) => Err(reason.clone()),
         Toggle::ClaudePlugin { settings, key, scope } => {
             // Primero el settings (el que más fácil está roto a mano): si falla, no queda nada a medias.
@@ -113,15 +113,18 @@ fn move_all(pairs: &[(PathBuf, PathBuf)], home: &Path) -> Result<(), String> {
 }
 
 /// Manda todas las rutas a la papelera o ninguna: si una falla, devuelve las anteriores.
-fn trash_all(paths: &[PathBuf], trash_dir: &Path, home: &Path) -> Result<(), String> {
-    let mut done = vec![];
+fn trash_all(paths: &[PathBuf], trash_dir: Option<&Path>) -> Result<(), String> {
+    for p in paths {
+        fs::symlink_metadata(p).map_err(|e| format!("{}: {e}", p.display()))?;
+    }
+    let mut done: Vec<trash::Trashed> = vec![];
     for p in paths {
         match trash::trash(p, trash_dir) {
             Ok(t) => done.push(t),
             Err(mut msg) => {
                 for t in done.iter().rev() {
                     if let Err(e) = trash::untrash(t) {
-                        msg += &format!("; could not restore {} (now at {}): {e}", tilde(&t.original, home), tilde(&t.file, home));
+                        msg += &format!("; {e}");
                     }
                 }
                 return Err(msg);

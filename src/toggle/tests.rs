@@ -31,15 +31,18 @@ fn claude_user_plugin(f: &Fx) {
     write(&f.home.join(".claude/settings.json"), "{\n  \"enabledPlugins\": {\n    \"vercel@o\": true\n  }\n}\n");
 }
 
+#[cfg(unix)]
 fn trashed(f: &Fx) -> Vec<String> {
-    let mut v: Vec<String> = fs::read_dir(f.home.join(".local/share/Trash/files"))
-        .map(|rd| rd.map(|e| e.unwrap().file_name().to_string_lossy().to_string()).collect())
-        .unwrap_or_default();
+    let dir = crate::trash::default_dir(&f.home).unwrap();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let dir = dir.join("files");
+    let mut v: Vec<String> =
+        fs::read_dir(dir).map(|rd| rd.map(|e| e.unwrap().file_name().to_string_lossy().to_string()).collect()).unwrap_or_default();
     v.sort();
     v
 }
 
 fn del(f: &Fx, agent: Agent, name: &str) -> Result<(), String> {
     let items = scan(&f.home, Some(&f.proj)).items;
-    delete(find(&items, agent, name), &f.home, Some(&f.proj), &f.home.join(".local/share/Trash"))
+    delete(find(&items, agent, name), &f.home, Some(&f.proj), crate::trash::default_dir(&f.home).as_deref())
 }

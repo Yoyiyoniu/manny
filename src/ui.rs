@@ -140,8 +140,8 @@ pub struct App {
     status: String,
     tone: Tone,
     warning: String,
-    /// Papelera freedesktop donde van los elementos eliminados.
-    trash: PathBuf,
+    /// Papelera del sistema donde van los elementos eliminados.
+    trash: Option<PathBuf>,
     pub quit: bool,
     /// Archivo que el bucle principal debe abrir en $EDITOR.
     pub open: Option<PathBuf>,

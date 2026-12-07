@@ -9,7 +9,7 @@ fn starts_on_all_with_tabs_groups_and_markers() {
     for want in ["All  1 ", "Claude Code", "OpenCode", "Cursor", "▾ Skills  1 ", "● tdd [G]", "▸ Plugins  0 ", " Space ", "manage"] {
         assert!(s.contains(want), "falta {want:?} en\n{s}");
     }
-    assert!(s.contains(&f.proj.display().to_string()), "raíz de proyecto en la barra\n{s}");
+    assert!(s.contains(&tilde(&f.proj, &f.home)), "raíz de proyecto en la barra\n{s}");
     assert_eq!(a.tab, 0);
     assert_eq!(a.selected, 0);
 }
@@ -25,7 +25,7 @@ fn breadcrumb_and_tab_counters_without_search() {
     let f = fx();
     skill(&f.home.join(".claude/skills"), "tdd");
     let s = screen(&app(&f));
-    assert!(s.contains(&format!("manny / {}", f.proj.display())), "{s}");
+    assert!(s.contains(&format!("manny / {}", tilde(&f.proj, &f.home))), "{s}");
     // tdd también es visible en OpenCode y Cursor (via .claude).
     for want in ["Claude Code  1 ", "OpenCode  1 ", "Cursor  1 "] {
         assert!(s.contains(want), "{want}\n{s}");
