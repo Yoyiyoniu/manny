@@ -74,9 +74,8 @@ Las propuestas, specs y tareas viven en `openspec/changes/<cambio>/`. Para traba
 
 ## Release
 
-La release se publica con cargo-dist (`dist-workspace.toml`, `.github/workflows/release.yml`), que genera binarios musl para x86_64 y aarch64 y los publica en npm como `@yoyiyoniu/manny`. Los pasos:
+La release se publica con cargo-dist (`dist-workspace.toml`, `.github/workflows/release.yml`), que genera binarios musl para x86_64 y aarch64 y los publica en npm como `@yoyiyoniu/manny`.
 
-1. Sube `version` en `Cargo.toml`.
-2. Crea el tag `vX.Y.Z` y súbelo.
+Cada push a `main` publica una versión: `.github/workflows/auto-release.yml` sube el patch de `Cargo.toml` si su versión ya tiene tag, hace commit en `main` y lanza `release.yml` por `workflow_dispatch` (`dispatch-releases = true`), que crea la GitHub Release con su tag y publica en npm. Para sacar una minor o una major, sube tú la `version` en `Cargo.toml` y esa se publica tal cual.
 
-Si el tag no coincide con la versión de `Cargo.toml`, la release falla sin publicar nada. Para comprobarlo en local: `dist plan --tag vX.Y.Z`.
+`release.yml` lo genera cargo-dist: no se edita a mano, se regenera con `dist generate` (versión `cargo-dist-version` de `dist-workspace.toml`). Para comprobar una release en local: `dist plan --tag vX.Y.Z`.
