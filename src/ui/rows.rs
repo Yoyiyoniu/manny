@@ -1,0 +1,108 @@
+use super::{App, Group, Mark, Row, Sort, tab_agents};
+use crate::model::{Agent, Item, Kind, State};
+
+impl App {
+    fn members_for(&self, g: &Group, agent: Option<Agent>) -> Vec<usize> {
+        g.members.iter().copied().filter(|&m| agent.is_none_or(|a| self.items[m].agent == a)).collect()
+    }
+
+    pub(super) fn members(&self, g: &Group) -> Vec<usize> {
+        let mut members = self.members_for(g, self.agent());
+        members.sort_by_key(|&m| match self.items[m].state {
+            State::Enabled => 0,
+            State::Disabled => 1,
+            State::Broken => 2,
+        });
+        members
+    }
+
+    pub(super) fn mark(&self, members: &[usize]) -> Mark {
+        let count = |state: State| members.iter().filter(|&&m| self.items[m].state == state).count();
+        let (on, off) = (count(State::Enabled), count(State::Disabled));
+        if on + off < members.len() {
+            Mark::Broken
+        } else if off == 0 {
+            Mark::On
+        } else if on == 0 {
+            Mark::Off
+        } else {
+            Mark::Mixed
+        }
+    }
+
+    pub(super) fn rows(&self) -> Vec<Row> {
+        let agent = self.agent();
+        let filtering = !self.filter.is_empty();
+        let mut out = vec![];
+        for kind in Kind::ALL {
+            let mut groups: Vec<usize> = (0..self.groups.len())
+                .filter(|&g| {
+                    let group = &self.groups[g];
+                    group.kind == kind && !self.members(group).is_empty() && self.group_matches(group)
+                })
+                .collect();
+            groups.sort_by_cached_key(|&g| self.group_sort_key(&self.groups[g]));
+            let mut items: Vec<usize> = if kind == Kind::Plugin {
+                (0..self.items.len())
+                    .filter(|&n| {
+                        let i = &self.items[n];
+                        i.kind == Kind::Plugin && self.in_tab(i) && self.matches(i)
+                    })
+                    .collect()
+            } else {
+                vec![]
+            };
+            items.sort_by_cached_key(|&n| self.sort_key(&self.items[n]));
+            let count = groups.len() + items.len();
+            if filtering && count == 0 {
+                continue;
+            }
+            out.push(Row::Header(kind, count));
+            if !filtering && self.collapsed.contains(&(agent, kind)) {
+                continue;
+            }
+            out.extend(groups.into_iter().map(Row::Group));
+            for i in items {
+                out.push(Row::Item(i));
+                if self.expanded.contains(&self.items[i].id) {
+                    out.extend((0..self.items[i].children.len()).map(|c| Row::Child(i, c)));
+                }
+            }
+        }
+        out
+    }
+
+    fn sort_key(&self, item: &Item) -> (u8, String) {
+        let rank = match self.sort {
+            Sort::Name => 0,
+            Sort::State => item.state as u8,
+            Sort::Scope => item.scope as u8,
+        };
+        (rank, item.name.to_lowercase())
+    }
+
+    fn group_sort_key(&self, g: &Group) -> (u8, String) {
+        let members = self.members(g);
+        let rank = match self.sort {
+            Sort::Name => 0,
+            Sort::State => match self.mark(&members) {
+                Mark::On => 0,
+                Mark::Mixed => 1,
+                Mark::Off => 2,
+                Mark::Broken => 3,
+            },
+            Sort::Scope => members.iter().map(|&m| self.items[m].scope as u8).min().unwrap_or(0),
+        };
+        (rank, g.name.to_lowercase())
+    }
+
+    pub(super) fn tab_count(&self, agent: Option<Agent>) -> usize {
+        let groups = self.groups.iter().filter(|g| self.members_for(g, agent).iter().any(|&m| self.matches(&self.items[m]))).count();
+        let plugins = self.items.iter().filter(|i| i.kind == Kind::Plugin && agent.is_none_or(|a| i.agent == a) && self.matches(i)).count();
+        groups + plugins
+    }
+
+    pub(super) fn tab_counts(&self) -> Vec<(Option<Agent>, usize)> {
+        tab_agents().map(|agent| (agent, self.tab_count(agent))).collect()
+    }
+}

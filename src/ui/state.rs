@@ -1,0 +1,132 @@
+use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use ratatui::layout::Rect;
+
+use super::input::DEFAULT_POINTER;
+use super::{App, Focus, Mode, Row, Sort, TOAST_TIME, Tone, group_items, tab_agents};
+use crate::model::{Agent, Item, Kind, Toggle, tilde};
+use crate::scan::scan;
+
+impl App {
+    pub fn new(home: PathBuf, project: Option<PathBuf>) -> App {
+        let collapsed = tab_agents().flat_map(|a| [Kind::Plugin, Kind::Agent, Kind::Command].map(|k| (a, k))).collect();
+        let trash = home.join(".local/share/Trash");
+        let mut app = App {
+            trash,
+            home,
+            project,
+            items: vec![],
+            groups: vec![],
+            tab: 0,
+            collapsed,
+            expanded: HashSet::new(),
+            selected: 0,
+            detail_sel: 0,
+            focus: Focus::List,
+            mode: Mode::Normal,
+            filter: String::new(),
+            detail_scroll: 0,
+            list_offset: Cell::new(0),
+            list_area: Cell::new(Rect::ZERO),
+            panels: Cell::new([Rect::ZERO; 3]),
+            clear_search: Cell::new(None),
+            split: [20, 55],
+            dragging: None,
+            pointer: DEFAULT_POINTER,
+            selection: None,
+            selected_text: RefCell::default(),
+            clipboard: None,
+            paste_requested: false,
+            toast: None,
+            sort: Sort::Name,
+            status: String::new(),
+            tone: Tone::Ok,
+            warning: String::new(),
+            quit: false,
+            open: None,
+        };
+        app.reload();
+        app
+    }
+
+    /// Reescanea y conserva la selección por identidad; si el elemento ya no está, la misma posición.
+    pub(super) fn reload(&mut self) {
+        let keep = self.selected_id();
+        let s = scan(&self.home, self.project.as_deref());
+        self.items = s.items;
+        self.groups = group_items(&self.items);
+        self.warning = match s.warnings.as_slice() {
+            [] => String::new(),
+            [w] => w.clone(),
+            [w, rest @ ..] => format!("{w} (+{} more)", rest.len()),
+        };
+        self.reselect(keep);
+    }
+
+    pub(super) fn reselect(&mut self, keep: Option<String>) {
+        let rows = self.rows();
+        let found = keep.and_then(|id| rows.iter().position(|r| self.row_id(*r) == id));
+        self.selected = found.unwrap_or(self.selected.min(rows.len().saturating_sub(1)));
+    }
+
+    pub(super) fn agent(&self) -> Option<Agent> {
+        self.tab.checked_sub(1).map(|i| Agent::ALL[i])
+    }
+
+    pub(super) fn in_tab(&self, item: &Item) -> bool {
+        self.agent().is_none_or(|a| item.agent == a)
+    }
+
+    pub(super) fn matches(&self, item: &Item) -> bool {
+        let f = self.filter.to_lowercase();
+        f.is_empty() || item.name.to_lowercase().contains(&f) || item.description.as_ref().is_some_and(|d| d.to_lowercase().contains(&f))
+    }
+
+    pub(super) fn affected(&self, item: &Item) -> Vec<&Item> {
+        match &item.toggle {
+            Toggle::Files(moved) => {
+                self.items.iter().filter(|i| matches!(&i.toggle, Toggle::Files(p) if p.iter().any(|x| moved.contains(x)))).collect()
+            }
+            _ => self.items.iter().filter(|i| i.id == item.id).collect(),
+        }
+    }
+
+    pub(super) fn toast_left(&self) -> Option<Duration> {
+        let (_, shown) = self.toast.as_ref()?;
+        Some(TOAST_TIME.saturating_sub(shown.elapsed())).filter(|left| !left.is_zero())
+    }
+
+    fn row_id(&self, r: Row) -> String {
+        match r {
+            Row::Header(k, _) => format!("header:{k:?}"),
+            Row::Group(g) => self.groups[g].id.clone(),
+            Row::Item(i) => self.items[i].id.clone(),
+            Row::Child(i, c) => self.items[i].children[c].id.clone(),
+        }
+    }
+
+    pub(super) fn selected_id(&self) -> Option<String> {
+        self.rows().get(self.selected).map(|r| self.row_id(*r))
+    }
+
+    pub(super) fn item_at(&self, r: Option<Row>) -> Option<&Item> {
+        match r? {
+            Row::Header(..) | Row::Group(_) => None,
+            Row::Item(i) => Some(&self.items[i]),
+            Row::Child(i, c) => Some(&self.items[i].children[c]),
+        }
+    }
+
+    pub(super) fn path_text(&self, p: &Path) -> String {
+        tilde(p, &self.home)
+    }
+
+    /// Muestra un mensaje en el pie con su tono; reemplaza al anterior.
+    pub(super) fn say(&mut self, tone: Tone, msg: String) {
+        self.tone = tone;
+        self.status = msg;
+    }
+}
