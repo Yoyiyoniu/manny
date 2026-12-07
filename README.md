@@ -29,23 +29,26 @@ Without `--project`, the project root is the nearest parent folder with `.git`, 
 current folder. When the project root is your home folder, only global items are listed.
 
 The screen has three panels: the agents on the left, the list in the middle and the
-detail on the right. **All**, the first agent entry, lists every agent's items together,
-each tagged with its agent. Click a panel to give it the keyboard, click an agent or a row
-to select it, drag the borders between panels to resize them, and use the mouse wheel to
-scroll. Drag over text inside a panel to select it: it is copied to the clipboard when you
-release the button (OSC 52; kitty, foot, WezTerm, Ghostty, Alacritty and xterm support it).
+detail on the right. **All**, the first agent entry, groups items with the same exact
+name, from any agent or shared folder, in one row with the agents that see it and a
+location count. The other entries show only that agent's locations. Click a panel to give
+it the keyboard, click an agent or a row to select it, drag the borders between panels to
+resize them, and use the mouse wheel to scroll. Drag over text inside a panel to select
+it: it is copied to the clipboard when you release the button (OSC 52; kitty, foot,
+WezTerm, Ghostty, Alacritty and xterm support it).
 
 ## Keys
 
 | Key | In the list | In the detail panel |
 | --- | --- | --- |
-| `↑` `↓` | Move (in the agents panel: change agent) | Scroll |
+| `↑` `↓` | Move (in the agents panel: change agent) | Move through the agents of the selected item |
 | `Tab` `Shift+Tab` | Next / previous tab | Next / previous tab |
-| `Enter` | Expand a group or plugin, or open the item in `$EDITOR` | |
+| `Enter` | Open the agents panel or expand a plugin | Open the selected location in `$EDITOR` |
 | `→` `←` | Move between the agents, list and detail panels | Back to the list |
 | `s` | Sort by name, state or scope | |
-| `Space` | Enable / disable | |
-| `Delete` | Delete, after confirming | |
+| `Space` | Open the agents panel (plugins still toggle) | Enable / disable the selected location |
+| `a` | | Enable / disable every location of the item |
+| `Delete` | Delete, after confirming | Delete the selected location, after confirming |
 | `Ctrl+F` | Focus the search bar; searches all tabs (`Enter` keeps the filter, `Esc` clears it) | |
 | `Ctrl+V` or paste | Pastes into the search bar, as one line (`Ctrl+V` reads the clipboard with `wl-paste`, `xclip` or `xsel`) | |
 | `F5` | Rescan | Rescan |
