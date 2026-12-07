@@ -31,9 +31,9 @@ current folder. When the project root is your home folder, only global items are
 The screen has three panels: the agents on the left, the list in the middle and the
 detail on the right. **All**, the first agent entry, groups items with the same exact
 name, from any agent or shared folder, in one row with the agents that see it and a
-location count. The other entries show only that agent's locations. Click a panel to give
-it the keyboard, click an agent or a row to select it, drag the borders between panels to
-resize them, and use the mouse wheel to scroll. Drag over text inside a panel to select
+location count. The other entries show only that agent's locations. Click or hover a
+panel to give it the keyboard, click an agent or a row to select it, drag the borders
+between panels to resize them, and use the mouse wheel to scroll. Drag over text inside a panel to select
 it: it is copied to the clipboard when you release the button (OSC 52; kitty, foot,
 WezTerm, Ghostty, Alacritty and xterm support it).
 
@@ -54,8 +54,9 @@ WezTerm, Ghostty, Alacritty and xterm support it).
 | `F5` | Rescan | Rescan |
 | `q` `Ctrl+C` | Quit | Quit |
 
-Plugins and skills shared by several agents ask for confirmation first and list every
-path or config file that will change.
+Every enable or disable asks for confirmation first, lists every path or config file that
+will change and, when a shared path moves, the agents affected by it. In the detail panel
+the locations are ordered with the enabled ones first.
 
 ## What it scans
 
