@@ -1,4 +1,4 @@
-`manny` es una TUI en Rust (ratatui + crossterm) que lista, activa, desactiva y borra las skills, plugins, subagentes y comandos de Claude Code, OpenCode y Cursor, tanto globales (`~`) como del proyecto. Solo funciona en Linux, porque usa `std::os::unix`. El comportamiento de cara al usuario está documentado en el `README.md`.
+`manny` es una TUI en Rust (ratatui + crossterm) que lista, activa, desactiva y borra las skills, plugins, subagentes y comandos de Claude Code, OpenCode y Cursor, tanto globales (`~`) como del proyecto. Funciona en Linux, macOS y Windows. El comportamiento de cara al usuario está documentado en el `README.md`.
 
 ## Comandos
 
@@ -36,7 +36,7 @@ El flujo es `main` → `ui` → `scan` → `agents` → `toggle`/`config`/`trash
   3. Añade los plugins de cada agente y las fuentes de `~/.agents/.skill-lock.json`.
 
   `scan/files.rs` se encarga de leer el disco y el frontmatter YAML.
-- `toggle.rs`: desactivar significa "aparcar": `<base>/<ruta>` se mueve a `<base>/.disabled/<ruta>` (`park`/`unpark`). Los movimientos son de todo o nada: antes de mover se comprueba que no haya conflictos, y si un `rename` falla se deshace lo que ya se movió. Borrar manda a la papelera freedesktop (`trash.rs`) con la misma garantía de deshacer.
+- `toggle.rs`: desactivar significa "aparcar": `<base>/<ruta>` se mueve a `<base>/.disabled/<ruta>` (`park`/`unpark`). Los movimientos son de todo o nada: antes de mover se comprueba que no haya conflictos, y si un `rename` falla se deshace lo que ya se movió. Borrar manda a la papelera del sistema (`trash.rs`: freedesktop en Unix, `~/.Trash` en macOS, Papelera de reciclaje en Windows) con la misma garantía de deshacer donde la plataforma lo permite.
 - `config.rs`: edita JSON/JSONC en el sitio con el CST de `jsonc-parser`. Así solo cambia el valor tocado y se conservan los comentarios y el formato. Si el archivo no es JSON válido, no se escribe nada.
 - `ui.rs` + `ui/`: contiene el estado `App`, el bucle de eventos y la apertura de `$EDITOR`. Se reparte así:
   - `input.rs`: teclas.
@@ -74,7 +74,7 @@ Las propuestas, specs y tareas viven en `openspec/changes/<cambio>/`. Para traba
 
 ## Release
 
-La release se publica con cargo-dist (`dist-workspace.toml`, `.github/workflows/release.yml`), que genera binarios musl para x86_64 y aarch64 y los publica en npm como `@yoyiyoniu/manny`.
+La release se publica con cargo-dist (`dist-workspace.toml`, `.github/workflows/release.yml`), que genera binarios para Linux (musl x86_64 y aarch64), macOS (x86_64 y aarch64) y Windows (x86_64) y los publica en npm como `@yoyiyoniu/manny`.
 
 Cada push a `main` publica una versión: `.github/workflows/auto-release.yml` sube el patch de `Cargo.toml` si su versión ya tiene tag, hace commit en `main` y lanza `release.yml` por `workflow_dispatch` (`dispatch-releases = true`), que crea la GitHub Release con su tag y publica en npm. Para sacar una minor o una major, sube tú la `version` en `Cargo.toml` y esa se publica tal cual.
 

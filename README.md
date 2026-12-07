@@ -29,8 +29,10 @@ npx @yoyiyoniu/manny
 bunx @yoyiyoniu/manny
 ```
 
-Requirements: Linux on x86_64 or aarch64 (the package ships static musl binaries) and a
-terminal with 24-bit color, since the UI draws its own GitHub Dark background.
+Requirements: Linux (x86_64 or aarch64), macOS (Intel or Apple Silicon) or Windows
+(x86_64), and a terminal with 24-bit color, since the UI draws its own GitHub Dark
+background. On Windows, running the tests needs Developer Mode (or an admin shell) for
+the symlink fixtures.
 
 ## Usage
 
