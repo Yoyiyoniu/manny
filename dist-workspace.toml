@@ -18,3 +18,4 @@ npm-scope = "@yoyiyoniu"
 npm-package = "manny"
 # Publish jobs to run in CI
 publish-jobs = ["npm"]
+dispatch-releases = true

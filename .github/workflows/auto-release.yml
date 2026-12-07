@@ -1,0 +1,40 @@
+name: Auto release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Bump version if already released
+        id: version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "manny") | .version')
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            IFS=. read -r major minor patch <<< "$version"
+            version="$major.$minor.$((patch + 1))"
+            sed -i "0,/^version = \".*\"/s//version = \"$version\"/" Cargo.toml
+            cargo update --workspace
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "chore(release): sube la versión a $version"
+            git push origin HEAD:main
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - name: Dispatch release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --ref main -f tag=${{ steps.version.outputs.tag }}
