@@ -29,11 +29,17 @@ pub(super) fn real_of(p: &Path, bases: &[PathBuf]) -> Option<PathBuf> {
 /// resuelven a la misma ruta real, más esa ruta real si está dentro de una base conocida.
 pub(super) fn link_groups(items: &mut [Item], bases: &[PathBuf]) {
     let movable = |i: &Item| matches!(i.toggle, Toggle::Files(_)) && i.state != State::Broken;
+    let mut resolved: HashMap<PathBuf, Option<PathBuf>> = HashMap::new();
+    for item in items.iter().filter(|i| movable(i)) {
+        for p in &item.paths {
+            resolved.entry(p.clone()).or_insert_with(|| real_of(p, bases));
+        }
+    }
     let mut groups: HashMap<PathBuf, Vec<PathBuf>> = HashMap::new();
     for item in items.iter().filter(|i| movable(i)) {
         for p in &item.paths {
-            if let Some(k) = real_of(p, bases) {
-                groups.entry(k).or_default().push(p.clone());
+            if let Some(Some(k)) = resolved.get(p) {
+                groups.entry(k.clone()).or_default().push(p.clone());
             }
         }
     }
@@ -47,7 +53,7 @@ pub(super) fn link_groups(items: &mut [Item], bases: &[PathBuf]) {
     for item in items.iter_mut().filter(|i| movable(i)) {
         let mut m: Vec<PathBuf> = vec![];
         for p in &item.paths {
-            match real_of(p, bases) {
+            match resolved.get(p).cloned().flatten() {
                 Some(k) => m.extend(groups[&k].iter().cloned()),
                 None => m.push(p.clone()),
             }
