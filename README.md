@@ -14,7 +14,8 @@ bunx @yoyiyoniu/skills-manager
 npm install -g @yoyiyoniu/skills-manager   # then: skills-manager
 ```
 
-Linux only (x86_64 and aarch64, static musl binaries).
+Linux only (x86_64 and aarch64, static musl binaries). The UI uses a GitHub Dark theme
+with its own background, so it needs a terminal with 24-bit color.
 
 ```
 skills-manager [--project <path>]
@@ -36,7 +37,8 @@ current folder. When the project root is your home folder, only global items are
 | `Enter` | Expand a group or plugin, or open the item in `$EDITOR` | |
 | `→` `←` | Focus the detail panel | Back to the list |
 | `Space` | Enable / disable | |
-| `/` | Search all tabs (`Enter` keeps the filter, `Esc` clears it) | |
+| `Delete` | Delete, after confirming | |
+| `Ctrl+F` | Focus the search bar; searches all tabs (`Enter` keeps the filter, `Esc` clears it) | |
 | `F5` | Rescan | Rescan |
 | `q` `Ctrl+C` | Quit | Quit |
 
@@ -77,6 +79,21 @@ OpenCode V1 singular folders (`skill/`, `agent/`, `command/`) are not scanned.
   a `"-<id>"` entry in its `plugins` array.
 - Config files are edited in place: only the changed value is touched, comments and
   formatting stay.
+
+## Deleting
+
+`Delete` always asks first, listing every path or config file it will change.
+
+- **Files and folders** go to the system trash (`$XDG_DATA_HOME/Trash`, by default
+  `~/.local/share/Trash`), so your file manager can restore them. A shared skill goes
+  with its whole group: the real folder and every symlink to it. Its entry in
+  `~/.agents/.skill-lock.json` is left as is.
+- **Claude Code plugins** are removed from `installed_plugins.json` and from
+  `enabledPlugins` of their scope's settings file. The cached `installPath` folder stays.
+- **OpenCode plugins** declared in `opencode.json(c)` lose their `<id>` and `-<id>`
+  entries.
+- Items inside a plugin can only go together with their plugin. If moving one path to
+  the trash fails, the ones already moved are put back.
 
 ### Things to know
 
