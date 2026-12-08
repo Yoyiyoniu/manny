@@ -41,7 +41,7 @@ pub fn delete(item: &Item, home: &Path, project: Option<&Path>, trash_dir: Optio
             config::remove_enabled_plugin(settings, key)?;
             config::remove_installed_plugin(&home.join(".claude/plugins/installed_plugins.json"), key, scope, project)
         }
-        Toggle::OpencodePlugin { config: file, id } => config::remove_plugin_entries(file, id),
+        Toggle::ConfigPlugin { config: file, id } => config::remove_plugin_entries(file, id),
     }
 }
 
@@ -62,7 +62,7 @@ pub fn apply(item: &Item, home: &Path, project: Option<&Path>) -> Result<Option<
             let by = winner.map(|w| tilde(&w, home)).unwrap_or_default();
             Ok((now != enable).then(|| format!("still {} by {by}", if now { "enabled" } else { "disabled" })))
         }
-        Toggle::OpencodePlugin { config: file, id } => {
+        Toggle::ConfigPlugin { config: file, id } => {
             if enable {
                 config::remove_disable_entries(file, id)?;
             } else {

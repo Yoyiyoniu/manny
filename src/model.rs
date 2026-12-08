@@ -5,6 +5,13 @@ pub enum Agent {
     Claude,
     OpenCode,
     Cursor,
+    Gemini,
+    Copilot,
+    Windsurf,
+    Cline,
+    Roo,
+    Kiro,
+    Custom(u16),
 }
 
 /// El orden de las variantes es el orden de los grupos en la lista.
@@ -39,7 +46,7 @@ pub enum Toggle {
         key: String,
         scope: String,
     },
-    OpencodePlugin {
+    ConfigPlugin {
         config: PathBuf,
         id: String,
     },
@@ -63,7 +70,7 @@ pub struct Item {
     pub paths: Vec<PathBuf>,
     /// Ruta real cuando `path` es un symlink.
     pub real: Option<PathBuf>,
-    pub via: Option<&'static str>,
+    pub via: Option<String>,
     pub state: State,
     pub toggle: Toggle,
     pub children: Vec<Item>,
@@ -75,13 +82,34 @@ pub struct Item {
 }
 
 impl Agent {
-    pub const ALL: [Agent; 3] = [Agent::Claude, Agent::OpenCode, Agent::Cursor];
+    pub fn all() -> Vec<Agent> {
+        crate::agents::current().agents.iter().map(|d| d.agent).collect()
+    }
 
-    pub fn label(self) -> &'static str {
+    pub fn index(self) -> usize {
+        let registry = crate::agents::current();
+        registry.position(self).unwrap_or_else(|| match self {
+            Agent::Custom(i) => registry.len() + i as usize,
+            _ => self.builtin_index(),
+        })
+    }
+
+    pub fn label(self) -> String {
+        crate::agents::current().label(self)
+    }
+
+    fn builtin_index(self) -> usize {
         match self {
-            Agent::Claude => "Claude Code",
-            Agent::OpenCode => "OpenCode",
-            Agent::Cursor => "Cursor",
+            Agent::Claude => 0,
+            Agent::OpenCode => 1,
+            Agent::Cursor => 2,
+            Agent::Gemini => 3,
+            Agent::Copilot => 4,
+            Agent::Windsurf => 5,
+            Agent::Cline => 6,
+            Agent::Roo => 7,
+            Agent::Kiro => 8,
+            Agent::Custom(i) => 9 + i as usize,
         }
     }
 }

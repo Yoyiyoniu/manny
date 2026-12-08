@@ -22,15 +22,14 @@ El flujo es `main` → `ui` → `scan` → `agents` → `toggle`/`config`/`trash
 - `model.rs`: tipos compartidos. Cada `Item` es una fila de la lista, con un `id` que no cambia entre reescaneos. Su campo `Toggle` indica cómo se activa o desactiva:
   - `Files`: mueve archivos.
   - `ClaudePlugin`: edita `enabledPlugins`.
-  - `OpencodePlugin`: edita el array `plugins` de `opencode.json(c)`.
+  - `ConfigPlugin`: edita el array `plugins` de un `opencode.json(c)` o de cualquier config definida en el JSON de agentes.
   - `None`: no se puede alternar.
-- `agents.rs` + `agents/<agente>.rs`: aquí está todo lo que es propio de cada agente. Cada uno define un `AgentDef` con:
-  - sus bases (global y de proyecto);
-  - sus `Location`s: `Location::own` para su propia base, `Location::shared` para carpetas que lee de otra base (`via .claude`, `.agents`, `.codex`), y `.recursive()` solo para los comandos de Claude;
-  - una función que escanea sus plugins.
+- `agents.rs` + `agents/<agente>.rs`: aquí está todo lo que es propio de cada agente. `agents/registry.rs` mantiene el `Registry` en tiempo de ejecución: `builtin.json` trae las 9 definiciones por defecto, `parse.rs` lee el JSON(C) del usuario, `merge.rs` las combina por `id` (global > built-in, proyecto > global) y `paths.rs` decide la ruta del archivo en cada SO. `main` llama a `agents::init` antes de abrir la TUI; los tests usan el registry por defecto o uno explícito con `scan_with`.
 
-  `REGISTRY` determina el orden de escaneo y de las pestañas. `base_dirs` saca de él las bases donde se puede crear `.disabled/`.
-- `scan.rs`: recorre `REGISTRY` sin conocer ningún agente en concreto. Para cada ubicación lee la carpeta activa y su copia en `.disabled/`. Después:
+  Cada `AgentDef` tiene sus bases (global y de proyecto), sus `Location`s (`sub`, `via`, `recursive`) y un `PluginSpec`: `claude`, `opencode` o `cursor` para los scanners propios, o `folder`/`array` para los agentes definidos por JSON (`agents/generic.rs`).
+
+  El registry determina el orden de escaneo y de las pestañas. `base_dirs` saca de él las bases y carpetas `via` donde se puede crear `.disabled/`.
+- `scan.rs`: recorre el registry sin conocer ningún agente en concreto. Para cada ubicación lee la carpeta activa y su copia en `.disabled/`. Después:
   1. `scan/merge.rs` junta en una fila los items del mismo agente que apuntan a la misma ruta real.
   2. `link_groups` forma grupos de symlinks que se mueven juntos entre todos los agentes.
   3. Añade los plugins de cada agente y las fuentes de `~/.agents/.skill-lock.json`.
@@ -44,14 +43,15 @@ El flujo es `main` → `ui` → `scan` → `agents` → `toggle`/`config`/`trash
   - `theme.rs`: paleta GitHub Dark.
   - `text.rs`: ajuste de texto.
 
-  Solo `ui::run` lee el entorno (`XDG_DATA_HOME`, `EDITOR`), para que los tests nunca toquen la papelera real.
+  Solo `ui::run` lee el entorno (`XDG_DATA_HOME`, `EDITOR`) y `agents::init` carga la configuración de agentes desde `main`, para que los tests nunca toquen la papelera ni el home reales.
 
 ### Añadir un agente
 
-1. En `src/model.rs`, añade la variante a `Agent`, a `Agent::ALL` y a `label`.
-2. Crea `src/agents/<agente>.rs` con `pub const <AGENTE>: AgentDef`, declara el `mod` en `agents.rs` y añádelo a `REGISTRY`.
-3. Si el agente lee una base compartida nueva, añádela también a `SHARED_BASES`, o no se podrá aparcar.
-4. Añade sus tests en `src/agents/tests/<agente>.test.rs` y actualiza `every_location_row_is_scanned…` (`scan/tests/locations.test.rs`).
+1. Para un agente popular con definición permanente, añade una entrada a `src/agents/registry/builtin.json` (id, etiqueta, color, bases y locations) y su variante en `Agent::agent_for`. Para uno propio del usuario, basta con el JSON de configuración; no hace falta recompilar.
+2. Si necesita un scanner de plugins nuevo, amplía `PluginSpec` y `agents/generic.rs` (o `agents/<agente>.rs` si es un formato cerrado propio).
+3. Añade sus tests en `src/agents/registry/tests/` (parse, merge), `src/agents/tests/generic.test.rs` (plugins) y actualiza `every_location_row_is_scanned…` (`scan/tests/locations.test.rs`) si lee carpetas compartidas nuevas.
+
+El `Agent` de un id desconocido es `Agent::Custom(n)`, con `n` asignado en orden de aparición al fusionar el registry. `Agent::label`, `Agent::index` y los colores de la UI se derivan del registry, no de un `match` cerrado.
 
 ## Reglas
 

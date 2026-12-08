@@ -95,15 +95,18 @@ impl App {
     }
 
     pub(super) fn tab_counts(&self) -> Vec<(Option<Agent>, usize)> {
-        let mut counts = [0usize; Agent::ALL.len() + 1];
+        let n = crate::agents::current().len();
+        let mut counts = vec![0usize; n + 1];
         for g in &self.groups {
-            let mut agents = [false; Agent::ALL.len()];
+            let mut agents = vec![false; n];
             let mut any = false;
             for &m in &g.members {
                 let it = &self.items[m];
                 if self.matches(it) {
                     any = true;
-                    agents[it.agent as usize] = true;
+                    if let Some(slot) = agents.get_mut(it.agent.index()) {
+                        *slot = true;
+                    }
                 }
             }
             if any {
@@ -115,7 +118,9 @@ impl App {
         }
         for it in self.items.iter().filter(|i| i.kind == Kind::Plugin && self.matches(i)) {
             counts[0] += 1;
-            counts[it.agent as usize + 1] += 1;
+            if let Some(slot) = counts.get_mut(it.agent.index() + 1) {
+                *slot += 1;
+            }
         }
         tab_agents().zip(counts).collect()
     }

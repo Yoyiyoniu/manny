@@ -1,23 +1,19 @@
 use super::*;
 
 #[test]
-fn park_and_unpark_round_trip_in_all_ten_bases() {
+fn park_and_unpark_round_trip_in_every_base() {
     let (home, proj) = (Path::new("/h"), Path::new("/h/repo"));
     let b = bases(home, Some(proj));
-    assert_eq!(b.len(), 10);
-    for base in [".claude", ".config/opencode", ".cursor", ".agents", ".codex"] {
-        let p = home.join(base).join("skills/x");
-        let parked = home.join(base).join(".disabled/skills/x");
-        assert_eq!(park(&p, &b), Some(parked.clone()));
-        assert_eq!(unpark(&parked, &b), Some(p.clone()));
-        assert_eq!(park(&parked, &b), None, "ya estacionado");
-        assert_eq!(unpark(&p, &b), None, "no estacionado");
-    }
-    for base in [".claude", ".opencode", ".cursor", ".agents", ".codex"] {
-        let p = proj.join(base).join("commands/deploy.md");
-        let parked = proj.join(base).join(".disabled/commands/deploy.md");
-        assert_eq!(park(&p, &b), Some(parked.clone()));
-        assert_eq!(unpark(&parked, &b), Some(p));
+    let registry = crate::agents::current();
+    for def in &registry.agents {
+        for (scope, root) in [(crate::model::Scope::Global, home), (crate::model::Scope::Project, proj)] {
+            let p = root.join(def.base(scope)).join("skills/x");
+            let parked = root.join(def.base(scope)).join(".disabled/skills/x");
+            assert_eq!(park(&p, &b), Some(parked.clone()), "{}", def.id);
+            assert_eq!(unpark(&parked, &b), Some(p.clone()), "{}", def.id);
+            assert_eq!(park(&parked, &b), None, "ya estacionado");
+            assert_eq!(unpark(&p, &b), None, "no estacionado");
+        }
     }
     assert_eq!(park(Path::new("/otro/x"), &b), None);
 }

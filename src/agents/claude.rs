@@ -2,21 +2,8 @@ use std::path::{Path, PathBuf};
 
 use jsonc_parser::JsonValue;
 
-use super::{AgentDef, Location};
-use crate::model::{Agent, Item, Kind, Scope, State, Toggle};
+use crate::model::{Agent, Item, Scope, State, Toggle};
 use crate::scan::{children, plugin_item, read_manifest, same_path, str_field, with_json};
-
-pub const CLAUDE: AgentDef = AgentDef {
-    agent: Agent::Claude,
-    global_base: ".claude",
-    project_base: ".claude",
-    locations: &[
-        Location::own(Kind::Skill, "skills"),
-        Location::own(Kind::Agent, "agents"),
-        Location::own(Kind::Command, "commands").recursive(),
-    ],
-    plugins: claude_plugins,
-};
 
 /// Settings de Claude Code por scope de instalación de un plugin.
 pub fn claude_settings(scope: &str, home: &Path, project: Option<&Path>) -> Option<PathBuf> {
@@ -44,7 +31,7 @@ pub fn claude_plugin_state(home: &Path, project: Option<&Path>, key: &str) -> (b
     (false, None)
 }
 
-fn claude_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<Item> {
+pub(crate) fn claude_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<Item> {
     let file = home.join(".claude/plugins/installed_plugins.json");
     // (clave, scope, projectPath, installPath, version)
     let entries = with_json(&file, warnings, |v| {

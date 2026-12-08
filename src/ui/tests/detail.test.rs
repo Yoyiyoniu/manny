@@ -6,7 +6,7 @@ fn file_viewer_has_header_and_line_numbers() {
     skill(&f.home.join(".claude/skills"), "tdd");
     let mut a = app(&f);
     select(&mut a, "tdd");
-    let s = screen(&a);
+    let s = screen_sized(&a, 140, 60);
     for want in ["SKILL.md · 5 lines", "1  ---", "5  # tdd"] {
         assert!(s.contains(want), "{want}\n{s}");
     }
@@ -23,7 +23,7 @@ fn detail_shows_metadata_source_and_paths() {
     );
     let mut a = app(&f);
     select(&mut a, "remotion");
-    let s = screen(&a);
+    let s = screen_sized(&a, 140, 60);
     for want in ["remotion", "d remotion", "~/.claude/skills/remotion", "~/.agents/skills/remotion", "remotion-dev/skills"] {
         assert!(s.contains(want), "falta {want:?}\n{s}");
     }
@@ -60,7 +60,7 @@ fn detail_is_split_in_titled_sections() {
     write(&f.home.join(".agents/.skill-lock.json"), r#"{"skills": {"remotion": {"source": "remotion-dev/skills"}}}"#);
     let mut a = app(&f);
     select(&mut a, "remotion");
-    let s = screen(&a);
+    let s = screen_sized(&a, 140, 60);
     let at = |h: &str| s.find(&format!("{h} ──")).unwrap_or_else(|| panic!("falta sección {h}\n{s}"));
     assert!(at("Details") < at("Agents") && at("Agents") < at("Source") && at("Source") < at("File"));
     assert!(!s.contains("Notes ──"), "sección vacía oculta");

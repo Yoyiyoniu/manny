@@ -180,14 +180,7 @@ pub(super) fn entries_of(
     out
 }
 
-pub(super) fn file_item(
-    agent: Agent,
-    kind: Kind,
-    via: Option<&'static str>,
-    scope: Scope,
-    e: Entry,
-    warnings: &mut Vec<String>,
-) -> Option<Item> {
+pub(super) fn file_item(agent: Agent, kind: Kind, via: Option<String>, scope: Scope, e: Entry, warnings: &mut Vec<String>) -> Option<Item> {
     let mut fm = Frontmatter::default();
     let mut notes = vec![];
     if let Some(f) = e.main_file.as_ref().filter(|f| f.extension().is_some_and(|x| x == "md")) {

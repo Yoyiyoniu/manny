@@ -66,6 +66,11 @@ fn screen(app: &App) -> String {
     (0..b.area.height).map(|y| (0..b.area.width).map(|x| b[(x, y)].symbol()).collect::<String>()).collect::<Vec<_>>().join("\n")
 }
 
+fn screen_sized(app: &App, w: u16, h: u16) -> String {
+    let b = draw_sized(app, w, h);
+    (0..b.area.height).map(|y| (0..b.area.width).map(|x| b[(x, y)].symbol()).collect::<String>()).collect::<Vec<_>>().join("\n")
+}
+
 fn app(f: &Fx) -> App {
     App::new(f.home.clone(), Some(f.proj.clone()))
 }

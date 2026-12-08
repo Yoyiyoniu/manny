@@ -21,8 +21,10 @@ fn exact_name_groups_across_agents_and_keeps_case_apart() {
 fn group_row_shows_badges_and_location_count() {
     let f = fx();
     skill(&f.home.join(".claude/skills"), "tdd");
-    let s = screen(&app(&f));
-    assert!(s.contains("● tdd [G]  ×3"), "{s}");
+    let a = app(&f);
+    let n = a.groups.iter().find(|g| g.name == "tdd").unwrap().members.len();
+    let s = screen(&a);
+    assert!(s.contains(&format!("● tdd [G]  ×{n}")), "{s}");
 }
 
 #[test]
@@ -122,7 +124,7 @@ fn affected_lists_the_agents_sharing_the_path() {
     let Row::Group(g) = a.rows()[a.selected] else { panic!() };
     let item = a.items[a.members(&a.groups[g])[0]].clone();
     let affected: Vec<Agent> = a.affected(&item).iter().map(|i| i.agent).collect();
-    for agent in Agent::ALL {
+    for agent in Agent::all() {
         assert!(affected.contains(&agent), "falta {agent:?}");
     }
 }

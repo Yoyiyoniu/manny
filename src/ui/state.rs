@@ -73,7 +73,7 @@ impl App {
     }
 
     pub(super) fn agent(&self) -> Option<Agent> {
-        self.tab.checked_sub(1).map(|i| Agent::ALL[i])
+        self.tab.checked_sub(1).and_then(|i| crate::agents::current().agents.get(i).map(|d| d.agent))
     }
 
     pub(super) fn in_tab(&self, item: &Item) -> bool {

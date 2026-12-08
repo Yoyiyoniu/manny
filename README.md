@@ -86,8 +86,63 @@ the locations are ordered with the enabled ones first.
 | Claude Code | `.claude/skills/<n>/SKILL.md` | `.claude/agents/*.md` | `.claude/commands/**/*.md` | `~/.claude/plugins/installed_plugins.json` |
 | OpenCode | `~/.config/opencode/skills`, `.opencode/skills` | `agents/*.md` | `commands/*.md` | `plugins/*` and the `plugins` array of `opencode.json(c)` |
 | Cursor | `.cursor/skills` | `.cursor/agents/*.md` | `.cursor/commands/*.md` | `.cursor/plugins/local/*`, `.cursor/plugins/cache/<marketplace>/*` |
+| Gemini CLI | `.gemini/skills` | - | - | - |
+| GitHub Copilot CLI | `.copilot/skills`, `.github/skills` | - | - | - |
+| Windsurf | `.codeium/windsurf/skills`, `.windsurf/skills` | - | - | - |
+| Cline | `.cline/skills` | - | - | - |
+| Roo Code | `.roo/skills` | - | - | - |
+| Kiro | `.kiro/skills` | - | - | - |
 
 Each tab also shows what that agent reads from other folders, tagged `via .claude`,
-`via .agents` or `via .codex`: OpenCode reads `.claude/skills` and `.agents/skills`;
-Cursor reads `.agents/skills`, `.claude/skills`, `.codex/skills` and `.claude/agents`.
+`via .agents`, `via .codex`, `via .clinerules` or `via .github`: OpenCode reads
+`.claude/skills` and `.agents/skills`; Cursor reads `.agents/skills`, `.claude/skills`,
+`.codex/skills` and `.claude/agents`; Copilot CLI and Cline also read `.claude/skills`.
 OpenCode V1 singular folders (`skill/`, `agent/`, `command/`) are not scanned.
+
+## Configuration
+
+Agent compatibility is data driven. Built-in definitions live inside the binary and can
+be extended or overridden with a JSONC file:
+
+- Linux: `$XDG_CONFIG_HOME/manny/agents.json` (or `~/.config/manny/agents.json`)
+- macOS: `~/Library/Application Support/manny/agents.json`
+- Windows: `%APPDATA%\manny\agents.json`
+- Project override: `<project>/.manny/agents.json`
+
+Definitions are merged by `id`: the global file overrides built-ins, and the project
+file overrides the global one. `"disabled": true` removes an agent (only the `id` is
+needed). An invalid file is ignored with a warning in the UI; startup still works.
+The configuration is read at startup, so restart manny after editing it (`F5` only
+rescans folders).
+
+```jsonc
+{
+  "agents": [
+    {
+      "id": "gemini",
+      "label": "Gemini CLI",
+      "color": "#4285f4",
+      "globalBase": ".gemini",
+      "projectBase": ".gemini",
+      "locations": [
+        { "kind": "skill", "sub": "skills" },
+        { "kind": "skill", "sub": "skills", "via": ".agents" }
+      ],
+      "plugins": { "kind": "folder", "sub": "plugins", "layout": "flat" }
+    }
+  ]
+}
+```
+
+`kind` is `skill`, `agent`, `command` or `plugin`; `recursive: true` includes nested
+folders (commands do this by default for Claude Code). `via` adds a shared folder that
+the agent reads. `plugins` accepts `"claude"`, `"opencode"`, `"cursor"`, a `folder`
+spec (`layout` can be `flat` or `cache`) or an `array` spec:
+
+```jsonc
+"plugins": { "kind": "array", "file": "config.json", "key": "plugins" }
+```
+
+An `array` plugin is enabled by its id in the array and disabled by `-<id>`; manny adds
+and removes those entries in place, preserving the rest of the file. A `folder` plugin
+is enabled or disabled by moving its folder to `.disabled/`, like any other item.

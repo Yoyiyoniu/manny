@@ -169,7 +169,8 @@ impl Sort {
 }
 
 fn tab_agents() -> impl Iterator<Item = Option<Agent>> {
-    [None].into_iter().chain(Agent::ALL.map(Some))
+    let tabs: Vec<Option<Agent>> = [None].into_iter().chain(crate::agents::current().agents.iter().map(|d| Some(d.agent))).collect();
+    tabs.into_iter()
 }
 
 fn base64(bytes: &[u8]) -> String {

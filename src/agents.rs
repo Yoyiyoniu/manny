@@ -1,83 +1,70 @@
 mod claude;
 mod cursor;
+mod generic;
 mod opencode;
+mod registry;
 
-use std::path::Path;
-
-use crate::model::{Agent, Item, Kind, Scope};
+use crate::model::{Agent, Kind, Scope};
 
 pub use claude::claude_plugin_state;
 pub use cursor::CURSOR_CACHE_NOTE;
-
-pub const REGISTRY: &[&AgentDef] = &[&claude::CLAUDE, &opencode::OPENCODE, &cursor::CURSOR];
-pub const SHARED_BASES: [&str; 2] = [".agents", ".codex"];
-
-pub const VIA_CLAUDE: SharedBase = SharedBase { dir: ".claude", label: "via .claude" };
-pub const VIA_AGENTS: SharedBase = SharedBase { dir: ".agents", label: "via .agents" };
-pub const VIA_CODEX: SharedBase = SharedBase { dir: ".codex", label: "via .codex" };
-
-pub type PluginScanner = fn(&Path, Option<&Path>, &mut Vec<String>) -> Vec<Item>;
+#[cfg(test)]
+pub use registry::from_defs;
+pub use registry::{Registry, base_dirs, current, init};
 
 pub struct AgentDef {
     pub agent: Agent,
-    pub global_base: &'static str,
-    pub project_base: &'static str,
-    pub locations: &'static [Location],
-    pub plugins: PluginScanner,
+    pub id: String,
+    pub label: String,
+    pub color: String,
+    pub global_base: String,
+    pub project_base: String,
+    pub locations: Vec<Location>,
+    pub plugins: Option<PluginSpec>,
+    pub disabled: bool,
 }
 
 pub struct Location {
     pub kind: Kind,
-    pub sub: &'static str,
-    pub shared_base: Option<SharedBase>,
+    pub sub: String,
+    pub via: Option<String>,
     pub recursive: bool,
 }
 
+pub enum PluginSpec {
+    Claude,
+    Opencode,
+    Cursor,
+    Folder { sub: String, layout: FolderLayout },
+    Array { file: String, key: String },
+}
+
 #[derive(Clone, Copy)]
-pub struct SharedBase {
-    pub dir: &'static str,
-    pub label: &'static str,
+pub enum FolderLayout {
+    Flat,
+    Cache,
 }
 
 impl AgentDef {
-    pub fn base(&self, scope: Scope) -> &'static str {
+    pub fn base(&self, scope: Scope) -> &str {
         match scope {
-            Scope::Global => self.global_base,
-            Scope::Project => self.project_base,
+            Scope::Global => &self.global_base,
+            Scope::Project => &self.project_base,
         }
     }
 }
 
 impl Location {
-    pub const fn own(kind: Kind, sub: &'static str) -> Self {
-        Location { kind, sub, shared_base: None, recursive: false }
-    }
-
-    pub const fn shared(kind: Kind, sub: &'static str, base: SharedBase) -> Self {
-        Location { kind, sub, shared_base: Some(base), recursive: false }
-    }
-
-    pub const fn recursive(self) -> Self {
-        Location { recursive: true, ..self }
-    }
-
-    pub fn base(&self, owner: &AgentDef, scope: Scope) -> &'static str {
-        self.shared_base.map_or(owner.base(scope), |s| s.dir)
-    }
-
-    pub fn via(&self) -> Option<&'static str> {
-        self.shared_base.map(|s| s.label)
-    }
-}
-
-pub fn base_dirs(scope: Scope) -> Vec<&'static str> {
-    let mut dirs: Vec<&'static str> = REGISTRY.iter().map(|def| def.base(scope)).collect();
-    for shared in SHARED_BASES {
-        if !dirs.contains(&shared) {
-            dirs.push(shared);
+    pub fn base<'a>(&'a self, owner: &'a AgentDef, scope: Scope) -> &'a str {
+        match &self.via {
+            Some(via) => via,
+            None => owner.base(scope),
         }
     }
-    dirs
+
+    pub fn via(&self) -> Option<String> {
+        self.via.as_ref().map(|dir| format!("via {dir}"))
+    }
 }
 
 #[cfg(test)]

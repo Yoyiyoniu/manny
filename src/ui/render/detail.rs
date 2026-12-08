@@ -43,7 +43,7 @@ impl App {
         if let Some(v) = &it.version {
             self.kv(&mut out, "version", v, TEXT, w);
         }
-        self.kv(&mut out, "agent", it.agent.label(), Style::new().fg(agent_color(it.agent)), w);
+        self.kv(&mut out, "agent", &it.agent.label(), Style::new().fg(agent_color(it.agent)), w);
         self.kv(&mut out, "type", it.kind.label(), TEXT, w);
         self.kv(&mut out, "scope", it.scope.label(), TEXT, w);
         let state = match it.state {
@@ -179,7 +179,7 @@ impl App {
                     Style::new().fg(agent_color(it.agent)).add_modifier(if selected { Modifier::BOLD } else { Modifier::empty() }),
                 ),
             ];
-            if let Some(v) = it.via {
+            if let Some(v) = &it.via {
                 line.push(Span::styled(format!(" {v:<10}"), MUTED));
             }
             out.push(Line::from(line));
@@ -188,7 +188,7 @@ impl App {
             }
         }
         if self.agent().is_none() {
-            for agent in Agent::ALL {
+            for agent in Agent::all() {
                 if !g.members.iter().any(|&m| self.items[m].agent == agent) {
                     out.push(Line::from(vec![
                         Span::raw("  "),

@@ -11,8 +11,7 @@ pub fn same_path(a: &Path, b: &Path) -> bool {
 }
 
 pub(super) fn sort(items: &mut [Item]) {
-    let agent_ix = |a: Agent| Agent::ALL.iter().position(|x| *x == a);
-    items.sort_by_key(|i| (agent_ix(i.agent), i.kind, i.name.to_lowercase()));
+    items.sort_by_key(|i| (i.agent.index(), i.kind, i.name.to_lowercase()));
 }
 
 /// Ruta real de `p`. Un symlink estacionado se resuelve contra su ruta original

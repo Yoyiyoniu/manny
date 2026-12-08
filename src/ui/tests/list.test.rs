@@ -38,7 +38,7 @@ fn tab_cycles_and_focus_moves_to_detail() {
     skill(&f.home.join(".claude/skills"), "tdd");
     let mut a = app(&f);
     press(&mut a, KeyCode::BackTab);
-    assert_eq!(a.tab, 3);
+    assert_eq!(a.tab, crate::agents::current().len());
     press(&mut a, KeyCode::Tab);
     assert_eq!(a.tab, 0);
     select(&mut a, "tdd");

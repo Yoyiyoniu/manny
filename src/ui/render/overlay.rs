@@ -98,8 +98,8 @@ impl App {
             (Toggle::ClaudePlugin { settings, .. }, true) => ("removes it from", vec![&installed, settings]),
             (Toggle::Files(m), false) => ("moves", m.iter().collect()),
             (Toggle::ClaudePlugin { settings, .. }, false) => ("edits", vec![settings]),
-            (Toggle::OpencodePlugin { config, .. }, true) => ("removes it from", vec![config]),
-            (Toggle::OpencodePlugin { config, .. }, false) => ("edits", vec![config]),
+            (Toggle::ConfigPlugin { config, .. }, true) => ("removes it from", vec![config]),
+            (Toggle::ConfigPlugin { config, .. }, false) => ("edits", vec![config]),
             (Toggle::None(_), false) => ("", vec![]),
         };
         lines.push(Line::styled(label, MUTED));
@@ -116,7 +116,7 @@ impl App {
                         Span::styled(marker, marker_style),
                         Span::styled(format!(" {:<11}", a.agent.label()), Style::new().fg(agent_color(a.agent))),
                     ];
-                    if let Some(v) = a.via {
+                    if let Some(v) = &a.via {
                         spans.push(Span::styled(format!(" {v}"), MUTED));
                     }
                     lines.push(Line::from(spans));

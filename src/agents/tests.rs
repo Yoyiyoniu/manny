@@ -2,6 +2,8 @@
 mod claude;
 #[path = "tests/cursor.test.rs"]
 mod cursor;
+#[path = "tests/generic.test.rs"]
+mod generic;
 #[path = "tests/opencode.test.rs"]
 mod opencode;
 

@@ -1,33 +1,15 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::{AgentDef, Location, VIA_AGENTS, VIA_CLAUDE, VIA_CODEX};
-use crate::model::{Agent, Item, Kind, State, Toggle};
+use crate::model::{Agent, Item, State, Toggle};
 use crate::scan::{PARK, children, plugin_item, read_dir_sorted, read_manifest, roots};
 
 pub const CURSOR_CACHE_NOTE: &str = "Cursor may re-download this plugin; disabling moves its folder";
 
-pub const CURSOR: AgentDef = AgentDef {
-    agent: Agent::Cursor,
-    global_base: ".cursor",
-    project_base: ".cursor",
-    locations: &[
-        Location::own(Kind::Skill, "skills"),
-        Location::own(Kind::Agent, "agents"),
-        Location::own(Kind::Command, "commands"),
-        Location::shared(Kind::Skill, "skills", VIA_AGENTS),
-        Location::shared(Kind::Skill, "skills", VIA_CLAUDE),
-        Location::shared(Kind::Skill, "skills", VIA_CODEX),
-        Location::shared(Kind::Agent, "agents", VIA_CLAUDE),
-    ],
-    plugins: cursor_plugins,
-};
-
-/// Plugins de Cursor: `plugins/local/<id>` y `plugins/cache/<marketplace>/<plugin>`.
-fn cursor_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<Item> {
+pub(crate) fn cursor_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<Item> {
     let mut items = vec![];
     for (scope, root) in roots(home, project) {
-        let base = root.join(CURSOR.base(scope));
+        let base = root.join(".cursor");
         for (dir, state) in [(base.join("plugins"), State::Enabled), (base.join(PARK).join("plugins"), State::Disabled)] {
             let mut found: Vec<(PathBuf, PathBuf, &str)> = vec![]; // (carpeta del plugin, carpeta de contenido, origen)
             for p in read_dir_sorted(&dir.join("local"), warnings).into_iter().filter(|p| p.is_dir()) {

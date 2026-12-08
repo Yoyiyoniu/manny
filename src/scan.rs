@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use jsonc_parser::JsonValue;
 
-use crate::agents::REGISTRY;
+use crate::agents::{Registry, current};
 use crate::model::{Item, Kind, Scope, State};
 use crate::toggle::bases as all_bases;
 use files::{entries_of, file_item};
@@ -27,16 +27,20 @@ pub fn roots(home: &Path, project: Option<&Path>) -> Vec<(Scope, PathBuf)> {
 }
 
 pub fn scan(home: &Path, project: Option<&Path>) -> Scan {
-    let mut warnings = vec![];
+    scan_with(home, project, &current())
+}
+
+pub fn scan_with(home: &Path, project: Option<&Path>, registry: &Registry) -> Scan {
+    let mut warnings = registry.warnings.clone();
     let bases = all_bases(home, project);
     // (clave de fusión, item) por agente
     let mut found: Vec<(PathBuf, Item)> = vec![];
-    for def in REGISTRY {
-        for l in def.locations {
+    for def in &registry.agents {
+        for l in &def.locations {
             for (scope, root) in roots(home, project) {
                 let base = root.join(l.base(def, scope));
-                for (dir, state) in [(base.join(l.sub), State::Enabled), (base.join(PARK).join(l.sub), State::Disabled)] {
-                    for e in entries_of(&dir, &base.join(l.sub), l.kind, l.recursive, state, &bases, &mut warnings) {
+                for (dir, state) in [(base.join(&l.sub), State::Enabled), (base.join(PARK).join(&l.sub), State::Disabled)] {
+                    for e in entries_of(&dir, &base.join(&l.sub), l.kind, l.recursive, state, &bases, &mut warnings) {
                         let is_dir = e.path.is_dir();
                         if let Some(mut item) = file_item(def.agent, l.kind, l.via(), scope, e, &mut warnings) {
                             if l.kind == Kind::Plugin && is_dir {
@@ -52,8 +56,8 @@ pub fn scan(home: &Path, project: Option<&Path>) -> Scan {
     }
     let mut items = merge(found);
     link_groups(&mut items, &bases);
-    for def in REGISTRY {
-        items.extend((def.plugins)(home, project, &mut warnings));
+    for def in &registry.agents {
+        items.extend(registry.scan_plugins(def, home, project, &mut warnings));
     }
     attach_lock_sources(&mut items, home, &mut warnings);
     sort(&mut items);

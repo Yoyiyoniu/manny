@@ -51,7 +51,7 @@ impl App {
         let rows: Vec<ListItem> = counts
             .iter()
             .map(|&(agent, n)| {
-                let label = agent.map_or("All", Agent::label);
+                let label = agent.map_or_else(|| "All".into(), Agent::label);
                 let style = match agent {
                     Some(a) => Style::new().fg(agent_color(a)).add_modifier(Modifier::BOLD),
                     None => BOLD,

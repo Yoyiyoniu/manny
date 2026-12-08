@@ -1,3 +1,5 @@
+#[path = "tests/custom.test.rs"]
+mod custom;
 #[path = "tests/files.test.rs"]
 mod files;
 #[path = "tests/locations.test.rs"]
@@ -13,10 +15,10 @@ use super::*;
 use crate::fixtures::*;
 use crate::model::{Agent, Kind, Scope, State};
 
-type Row = (Agent, Kind, Scope, Option<&'static str>, String);
+type Row = (Agent, Kind, Scope, Option<String>, String);
 
 fn rows(items: &[Item]) -> Vec<Row> {
-    let mut v: Vec<Row> = items.iter().map(|i| (i.agent, i.kind, i.scope, i.via, i.name.clone())).collect();
+    let mut v: Vec<Row> = items.iter().map(|i| (i.agent, i.kind, i.scope, i.via.clone(), i.name.clone())).collect();
     v.sort_by(|a, b| format!("{a:?}").cmp(&format!("{b:?}")));
     v
 }

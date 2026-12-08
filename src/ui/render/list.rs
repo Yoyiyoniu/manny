@@ -107,6 +107,6 @@ fn row_spans(it: &Item, indent: &'static str) -> Vec<Span<'static>> {
         Span::styled(format!(" {}", it.name), text),
         Span::styled(format!(" {}", it.scope.tag()), MUTED),
     ];
-    spans.extend(it.via.map(|v| Span::styled(format!(" {v}"), MUTED)));
+    spans.extend(it.via.as_ref().map(|v| Span::styled(format!(" {v}"), MUTED)));
     spans
 }
