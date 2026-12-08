@@ -33,8 +33,8 @@ fn folder_plugins_are_scanned_as_movable_files() {
 fn array_plugins_can_be_disabled_deleted_and_restored() {
     let f = fx();
     let config = f.home.join(".mine/config.json");
-    write(&config, r#"{"plugins": ["foo", "-bar"]}"#);
-    let spec = PluginSpec::Array { file: "config.json".into(), key: "plugins".into() };
+    write(&config, r#"{"extensions": ["foo", "-bar"]}"#);
+    let spec = PluginSpec::Array { file: "config.json".into(), key: "extensions".into() };
     let items = generic::scan(&def(), &spec, &f.home, None, &mut vec![]);
     assert_eq!(items.len(), 1);
     let item = &items[0];

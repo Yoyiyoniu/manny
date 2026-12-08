@@ -8,7 +8,7 @@ use jsonc_parser::JsonValue;
 
 use crate::agents::{Registry, current};
 use crate::model::{Item, Kind, Scope, State};
-use crate::toggle::bases as all_bases;
+use crate::toggle::bases_with;
 use files::{entries_of, file_item};
 use merge::{link_groups, merge, merge_key, sort};
 
@@ -32,7 +32,7 @@ pub fn scan(home: &Path, project: Option<&Path>) -> Scan {
 
 pub fn scan_with(home: &Path, project: Option<&Path>, registry: &Registry) -> Scan {
     let mut warnings = registry.warnings.clone();
-    let bases = all_bases(home, project);
+    let bases = bases_with(home, project, registry);
     // (clave de fusión, item) por agente
     let mut found: Vec<(PathBuf, Item)> = vec![];
     for def in &registry.agents {
@@ -60,7 +60,7 @@ pub fn scan_with(home: &Path, project: Option<&Path>, registry: &Registry) -> Sc
         items.extend(registry.scan_plugins(def, home, project, &mut warnings));
     }
     attach_lock_sources(&mut items, home, &mut warnings);
-    sort(&mut items);
+    sort(&mut items, registry);
     Scan { items, warnings }
 }
 

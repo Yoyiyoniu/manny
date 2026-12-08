@@ -1,5 +1,5 @@
 use super::*;
-use crate::agents::{AgentDef, from_defs};
+use crate::agents::{AgentDef, from_defs, load_from};
 use crate::model::Agent;
 
 #[test]
@@ -22,4 +22,23 @@ fn custom_agent_definitions_are_scanned_from_their_own_bases() {
     assert_eq!(scan.items.len(), 1);
     assert_eq!(scan.items[0].agent, Agent::Custom(0));
     assert_eq!(scan.items[0].name, "hello");
+}
+
+#[test]
+fn builtin_plugin_scanners_follow_overridden_bases() {
+    let f = fx();
+    let config = f.home.join(".config/manny/agents.json");
+    std::fs::create_dir_all(config.parent().unwrap()).unwrap();
+    std::fs::write(
+        &config,
+        r#"{"agents":[{"id":"claude","globalBase":".myclaude","projectBase":".myclaude","locations":[],"plugins":"claude"}]}"#,
+    )
+    .unwrap();
+    let plugins = f.home.join(".myclaude/plugins");
+    std::fs::create_dir_all(&plugins).unwrap();
+    std::fs::write(plugins.join("installed_plugins.json"), r#"{"plugins":{"x@local":[{"scope":"user","installPath":""}]}}"#).unwrap();
+
+    let registry = load_from(Some(&config), None);
+    let scan = scan_with(&f.home, None, &registry);
+    assert!(scan.items.iter().any(|i| i.agent == Agent::Claude && i.kind == Kind::Plugin && i.name == "x@local"));
 }

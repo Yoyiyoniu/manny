@@ -10,8 +10,8 @@ pub fn same_path(a: &Path, b: &Path) -> bool {
     a == b || a.canonicalize().is_ok_and(|a| a == b)
 }
 
-pub(super) fn sort(items: &mut [Item]) {
-    items.sort_by_key(|i| (i.agent.index(), i.kind, i.name.to_lowercase()));
+pub(super) fn sort(items: &mut [Item], registry: &crate::agents::Registry) {
+    items.sort_by_key(|i| (registry.position(i.agent).unwrap_or(usize::MAX), i.kind, i.name.to_lowercase()));
 }
 
 /// Ruta real de `p`. Un symlink estacionado se resuelve contra su ruta original

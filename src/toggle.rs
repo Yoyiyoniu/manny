@@ -1,17 +1,21 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::agents::{base_dirs, claude_plugin_state};
+use crate::agents::claude_plugin_state;
 use crate::config;
 use crate::model::{Item, Scope, State, Toggle, tilde};
 use crate::scan::PARK;
 use crate::trash;
 
-/// Las diez bases con carpeta `.disabled/` (cinco globales y cinco de proyecto).
+/// Todas las bases con carpeta `.disabled/`, globales y de proyecto.
 pub fn bases(home: &Path, project: Option<&Path>) -> Vec<PathBuf> {
-    let mut v: Vec<PathBuf> = base_dirs(Scope::Global).iter().map(|b| home.join(b)).collect();
+    bases_with(home, project, &crate::agents::current())
+}
+
+pub(crate) fn bases_with(home: &Path, project: Option<&Path>, registry: &crate::agents::Registry) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = registry.base_dirs(Scope::Global).into_iter().map(|b| home.join(b)).collect();
     if let Some(p) = project {
-        v.extend(base_dirs(Scope::Project).iter().map(|b| p.join(b)));
+        v.extend(registry.base_dirs(Scope::Project).into_iter().map(|b| p.join(b)));
     }
     v
 }
@@ -41,7 +45,7 @@ pub fn delete(item: &Item, home: &Path, project: Option<&Path>, trash_dir: Optio
             config::remove_enabled_plugin(settings, key)?;
             config::remove_installed_plugin(&home.join(".claude/plugins/installed_plugins.json"), key, scope, project)
         }
-        Toggle::ConfigPlugin { config: file, id } => config::remove_plugin_entries(file, id),
+        Toggle::ConfigPlugin { config: file, key, id } => config::remove_plugin_entries(file, key, id),
     }
 }
 
@@ -58,15 +62,17 @@ pub fn apply(item: &Item, home: &Path, project: Option<&Path>) -> Result<Option<
         }
         Toggle::ClaudePlugin { settings, key, .. } => {
             config::set_enabled_plugin(settings, key, enable)?;
-            let (now, winner) = claude_plugin_state(home, project, key);
+            let registry = crate::agents::current();
+            let def = registry.def(item.agent).ok_or_else(|| format!("unknown agent: {:?}", item.agent))?;
+            let (now, winner) = claude_plugin_state(home, project, key, def);
             let by = winner.map(|w| tilde(&w, home)).unwrap_or_default();
             Ok((now != enable).then(|| format!("still {} by {by}", if now { "enabled" } else { "disabled" })))
         }
-        Toggle::ConfigPlugin { config: file, id } => {
+        Toggle::ConfigPlugin { config: file, key, id } => {
             if enable {
-                config::remove_disable_entries(file, id)?;
+                config::remove_disable_entries(file, key, id)?;
             } else {
-                config::add_disable_entry(file, id)?;
+                config::add_disable_entry(file, key, id)?;
             }
             Ok(None)
         }

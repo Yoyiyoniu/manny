@@ -1,15 +1,16 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::AgentDef;
 use crate::model::{Agent, Item, State, Toggle};
 use crate::scan::{PARK, children, plugin_item, read_dir_sorted, read_manifest, roots};
 
 pub const CURSOR_CACHE_NOTE: &str = "Cursor may re-download this plugin; disabling moves its folder";
 
-pub(crate) fn cursor_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<Item> {
+pub(crate) fn cursor_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>, def: &AgentDef) -> Vec<Item> {
     let mut items = vec![];
     for (scope, root) in roots(home, project) {
-        let base = root.join(".cursor");
+        let base = root.join(def.base(scope));
         for (dir, state) in [(base.join("plugins"), State::Enabled), (base.join(PARK).join("plugins"), State::Disabled)] {
             let mut found: Vec<(PathBuf, PathBuf, &str)> = vec![]; // (carpeta del plugin, carpeta de contenido, origen)
             for p in read_dir_sorted(&dir.join("local"), warnings).into_iter().filter(|p| p.is_dir()) {

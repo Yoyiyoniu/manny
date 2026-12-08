@@ -8,7 +8,7 @@ fn opencode_config_plugins() {
         &f.home.join(".config/opencode/opencode.jsonc"),
         "{\n  // comentario\n  \"plugins\": [\"*\", \"team.*\", \"opencode-foo\", \"opencode-bar\", \"-opencode-foo\",],\n}\n",
     );
-    write(&f.proj.join("opencode.json"), r#"{"plugins": ["proj-plugin"]}"#);
+    write(&f.proj.join(".opencode/opencode.json"), r#"{"plugins": ["proj-plugin"]}"#);
     let items = scan(&f.home, Some(&f.proj)).items;
     let oc: Vec<_> = items.iter().filter(|i| i.agent == Agent::OpenCode && i.kind == Kind::Plugin).collect();
     let names: Vec<_> = oc.iter().map(|i| (i.name.as_str(), i.scope, i.state)).collect();

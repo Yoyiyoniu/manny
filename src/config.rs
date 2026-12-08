@@ -21,18 +21,18 @@ pub fn set_enabled_plugin(path: &Path, key: &str, on: bool) -> Result<(), String
 }
 
 /// Agrega `"-<id>"` al final del arreglo `plugins`.
-pub fn add_disable_entry(path: &Path, id: &str) -> Result<(), String> {
+pub fn add_disable_entry(path: &Path, key: &str, id: &str) -> Result<(), String> {
     let root = load(path)?;
-    let plugins = root_object(&root, path)?.array_value("plugins").ok_or_else(|| err(path, "no \"plugins\" array"))?;
+    let plugins = root_object(&root, path)?.array_value(key).ok_or_else(|| err(path, format!("no \"{key}\" array")))?;
     plugins.append(format!("-{id}").into());
     save(path, &root)
 }
 
 /// Quita todas las entradas exactas `"-<id>"` del arreglo `plugins`.
-pub fn remove_disable_entries(path: &Path, id: &str) -> Result<(), String> {
+pub fn remove_disable_entries(path: &Path, key: &str, id: &str) -> Result<(), String> {
     let root = load(path)?;
     let entry = format!("-{id}");
-    if let Some(plugins) = root_object(&root, path)?.array_value("plugins") {
+    if let Some(plugins) = root_object(&root, path)?.array_value(key) {
         for el in plugins.elements() {
             if el.as_string_lit().and_then(|s| s.decoded_value().ok()).as_deref() == Some(entry.as_str()) {
                 el.remove();
@@ -56,10 +56,10 @@ pub fn remove_enabled_plugin(path: &Path, key: &str) -> Result<(), String> {
 }
 
 /// Quita del arreglo `plugins` todas las entradas `<id>` y `-<id>`.
-pub fn remove_plugin_entries(path: &Path, id: &str) -> Result<(), String> {
+pub fn remove_plugin_entries(path: &Path, key: &str, id: &str) -> Result<(), String> {
     let root = load(path)?;
     let disabled = format!("-{id}");
-    if let Some(plugins) = root_object(&root, path)?.array_value("plugins") {
+    if let Some(plugins) = root_object(&root, path)?.array_value(key) {
         for el in plugins.elements() {
             let value = el.as_string_lit().and_then(|s| s.decoded_value().ok());
             if value.as_deref().is_some_and(|v| v == id || v == disabled) {

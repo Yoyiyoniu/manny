@@ -31,15 +31,19 @@ pub(crate) fn load_from(global: Option<&Path>, project_config: Option<&Path>) ->
     let mut warnings = vec![];
     let mut defs = parse::agents(include_str!("registry/builtin.json"), Path::new("builtin.json"), &mut warnings);
     for path in global.into_iter().chain(project_config) {
-        if let Ok(text) = std::fs::read_to_string(path) {
-            defs.extend(parse::agents(&text, path, &mut warnings));
+        match std::fs::read_to_string(path) {
+            Ok(text) => defs.extend(parse::agents(&text, path, &mut warnings)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => warnings.push(format!("{}: {e}", path.display())),
         }
     }
     merge::apply(defs, warnings)
 }
 
 pub fn init(home: &Path, project: Option<&Path>) {
-    set(load(home, project));
+    if let Ok(mut current) = CURRENT.write() {
+        *current = Some(Arc::new(load(home, project)));
+    }
 }
 
 #[cfg(test)]
@@ -47,38 +51,35 @@ pub fn from_defs(defs: Vec<AgentDef>) -> Registry {
     merge::apply(defs, vec![])
 }
 
-pub fn set(registry: Registry) {
-    if let Ok(mut current) = CURRENT.write() {
-        *current = Some(Arc::new(registry));
-    }
-}
-
 pub fn current() -> Arc<Registry> {
     CURRENT.read().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| DEFAULT.get_or_init(|| Arc::new(builtin())).clone())
 }
 
-pub fn base_dirs(scope: crate::model::Scope) -> Vec<String> {
-    let registry = current();
-    let mut dirs: Vec<String> = registry.agents.iter().map(|d| d.base(scope).to_string()).collect();
-    for def in registry.agents.iter() {
-        for l in &def.locations {
-            if let Some(via) = &l.via
-                && !dirs.contains(via)
-            {
-                dirs.push(via.clone());
+impl Registry {
+    pub fn base_dirs(&self, scope: crate::model::Scope) -> Vec<&str> {
+        let mut dirs: Vec<&str> = self.agents.iter().map(|d| d.base(scope)).collect();
+        for def in &self.agents {
+            for l in &def.locations {
+                if let Some(via) = &l.via
+                    && !dirs.contains(&via.as_str())
+                {
+                    dirs.push(via);
+                }
             }
         }
+        dirs
     }
-    dirs
-}
 
-impl Registry {
     pub fn len(&self) -> usize {
         self.agents.len()
     }
 
     pub fn position(&self, agent: Agent) -> Option<usize> {
         self.agents.iter().position(|d| d.agent == agent)
+    }
+
+    pub fn def(&self, agent: Agent) -> Option<&AgentDef> {
+        self.agents.iter().find(|d| d.agent == agent)
     }
 
     pub fn label(&self, agent: Agent) -> String {
@@ -91,9 +92,9 @@ impl Registry {
 
     pub fn scan_plugins(&self, def: &AgentDef, home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<crate::model::Item> {
         match &def.plugins {
-            Some(PluginSpec::Claude) => super::claude::claude_plugins(home, project, warnings),
-            Some(PluginSpec::Opencode) => super::opencode::opencode_plugins(home, project, warnings),
-            Some(PluginSpec::Cursor) => super::cursor::cursor_plugins(home, project, warnings),
+            Some(PluginSpec::Claude) => super::claude::claude_plugins(home, project, warnings, def),
+            Some(PluginSpec::Opencode) => super::opencode::opencode_plugins(home, project, warnings, def),
+            Some(PluginSpec::Cursor) => super::cursor::cursor_plugins(home, project, warnings, def),
             Some(spec) => super::generic::scan(def, spec, home, project, warnings),
             None => vec![],
         }

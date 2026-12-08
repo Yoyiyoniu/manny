@@ -2,11 +2,13 @@ use std::path::Path;
 
 use jsonc_parser::JsonValue;
 
+use super::AgentDef;
 use crate::model::{Agent, Item, Scope, State, Toggle};
 use crate::scan::{plugin_item, with_json};
 
-pub(crate) fn opencode_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<Item> {
-    let dirs = [(Scope::Global, home.join(".config/opencode"))].into_iter().chain(project.map(|p| (Scope::Project, p.to_path_buf())));
+pub(crate) fn opencode_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>, def: &AgentDef) -> Vec<Item> {
+    let dirs =
+        [(Scope::Global, home.join(&def.global_base))].into_iter().chain(project.map(|p| (Scope::Project, p.join(&def.project_base))));
     let mut items = vec![];
     for (scope, dir) in dirs {
         let config = ["opencode.jsonc", "opencode.json"].iter().map(|f| dir.join(f)).find(|p| p.is_file());
@@ -34,7 +36,7 @@ pub(crate) fn opencode_plugins(home: &Path, project: Option<&Path>, warnings: &m
         }
         for (id, on) in state {
             let st = if on { State::Enabled } else { State::Disabled };
-            let toggle = Toggle::ConfigPlugin { config: config.clone(), id: id.clone() };
+            let toggle = Toggle::ConfigPlugin { config: config.clone(), key: "plugins".into(), id: id.clone() };
             let mut item =
                 plugin_item(Agent::OpenCode, scope, format!("OpenCode:Plugin:{}#{id}", config.display()), id, config.clone(), st, toggle);
             item.source.push(("config", config.display().to_string()));

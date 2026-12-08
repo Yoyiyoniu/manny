@@ -2,23 +2,24 @@ use std::path::{Path, PathBuf};
 
 use jsonc_parser::JsonValue;
 
+use super::AgentDef;
 use crate::model::{Agent, Item, Scope, State, Toggle};
 use crate::scan::{children, plugin_item, read_manifest, same_path, str_field, with_json};
 
 /// Settings de Claude Code por scope de instalación de un plugin.
-pub fn claude_settings(scope: &str, home: &Path, project: Option<&Path>) -> Option<PathBuf> {
+pub fn claude_settings(scope: &str, home: &Path, project: Option<&Path>, def: &AgentDef) -> Option<PathBuf> {
     match scope {
-        "user" => Some(home.join(".claude/settings.json")),
-        "project" => project.map(|p| p.join(".claude/settings.json")),
-        "local" => project.map(|p| p.join(".claude/settings.local.json")),
+        "user" => Some(home.join(&def.global_base).join("settings.json")),
+        "project" => project.map(|p| p.join(&def.project_base).join("settings.json")),
+        "local" => project.map(|p| p.join(&def.project_base).join("settings.local.json")),
         _ => None,
     }
 }
 
 /// Estado efectivo de un plugin de Claude y el archivo que lo decide (local > project > user).
 /// Sin entrada en ningún archivo = apagado.
-pub fn claude_plugin_state(home: &Path, project: Option<&Path>, key: &str) -> (bool, Option<PathBuf>) {
-    let files = ["local", "project", "user"].into_iter().filter_map(|s| claude_settings(s, home, project));
+pub fn claude_plugin_state(home: &Path, project: Option<&Path>, key: &str, def: &AgentDef) -> (bool, Option<PathBuf>) {
+    let files = ["local", "project", "user"].into_iter().filter_map(|s| claude_settings(s, home, project, def));
     for file in files {
         let found = with_json(&file, &mut vec![], |v| match v {
             JsonValue::Object(o) => o.get_object("enabledPlugins").and_then(|ep| ep.get_boolean(key)),
@@ -31,8 +32,8 @@ pub fn claude_plugin_state(home: &Path, project: Option<&Path>, key: &str) -> (b
     (false, None)
 }
 
-pub(crate) fn claude_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<Item> {
-    let file = home.join(".claude/plugins/installed_plugins.json");
+pub(crate) fn claude_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>, def: &AgentDef) -> Vec<Item> {
+    let file = home.join(&def.global_base).join("plugins/installed_plugins.json");
     // (clave, scope, projectPath, installPath, version)
     let entries = with_json(&file, warnings, |v| {
         let mut out = vec![];
@@ -55,8 +56,8 @@ pub(crate) fn claude_plugins(home: &Path, project: Option<&Path>, warnings: &mut
             ("project" | "local", Some(p)) if project_path.as_deref().is_some_and(|pp| same_path(Path::new(pp), p)) => Scope::Project,
             _ => continue,
         };
-        let Some(settings) = claude_settings(&scope_str, home, project) else { continue };
-        let (on, _) = claude_plugin_state(home, project, &key);
+        let Some(settings) = claude_settings(&scope_str, home, project, def) else { continue };
+        let (on, _) = claude_plugin_state(home, project, &key, def);
         let install = PathBuf::from(install.unwrap_or_default());
         let state = if on { State::Enabled } else { State::Disabled };
         let toggle = Toggle::ClaudePlugin { settings, key: key.clone(), scope: scope_str.clone() };

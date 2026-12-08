@@ -83,7 +83,7 @@ fn array(def: &AgentDef, file: &str, key: &str, home: &Path, project: Option<&Pa
         }
         for (id, on) in state {
             let st = if on { State::Enabled } else { State::Disabled };
-            let toggle = Toggle::ConfigPlugin { config: config.clone(), id: id.clone() };
+            let toggle = Toggle::ConfigPlugin { config: config.clone(), key: key.to_string(), id: id.clone() };
             let item_id = format!("{}:Plugin:{}#{}", def.id, scope.tag(), id);
             let mut item = plugin_item(def.agent, scope, item_id, id.clone(), config.clone(), st, toggle);
             item.source.push(("config", config.display().to_string()));

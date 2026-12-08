@@ -48,6 +48,7 @@ pub enum Toggle {
     },
     ConfigPlugin {
         config: PathBuf,
+        key: String,
         id: String,
     },
     /// No se puede alternar; el texto es el motivo que se muestra.

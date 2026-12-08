@@ -8,9 +8,9 @@ use crate::model::{Agent, Kind, Scope};
 
 pub use claude::claude_plugin_state;
 pub use cursor::CURSOR_CACHE_NOTE;
+pub use registry::{Registry, current, init};
 #[cfg(test)]
-pub use registry::from_defs;
-pub use registry::{Registry, base_dirs, current, init};
+pub(crate) use registry::{from_defs, load_from};
 
 pub struct AgentDef {
     pub agent: Agent,
