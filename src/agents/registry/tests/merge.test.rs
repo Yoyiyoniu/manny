@@ -16,7 +16,7 @@ fn load_merges_global_over_builtin_and_project_over_global() {
     std::fs::write(&project, config(r#"{"id":"mine","label":"Mine Project","globalBase":".mine","projectBase":".mine","locations":[]}"#))
         .unwrap();
 
-    let registry = load(&f.home, Some(&f.proj));
+    let registry = super::super::load_from(Some(&global), Some(&project));
     let gemini = registry.agents.iter().find(|d| d.id == "gemini").unwrap();
     assert_eq!(gemini.label, "Gemini Global");
     assert_eq!(gemini.global_base, ".g2");

@@ -23,11 +23,16 @@ pub fn builtin() -> Registry {
 }
 
 pub fn load(home: &Path, project: Option<&Path>) -> Registry {
+    let project_config = project.map(paths::project);
+    load_from(Some(&paths::global(home)), project_config.as_deref())
+}
+
+pub(crate) fn load_from(global: Option<&Path>, project_config: Option<&Path>) -> Registry {
     let mut warnings = vec![];
     let mut defs = parse::agents(include_str!("registry/builtin.json"), Path::new("builtin.json"), &mut warnings);
-    for path in [paths::global(home)].into_iter().chain(project.map(paths::project)) {
-        if let Ok(text) = std::fs::read_to_string(&path) {
-            defs.extend(parse::agents(&text, &path, &mut warnings));
+    for path in global.into_iter().chain(project_config) {
+        if let Ok(text) = std::fs::read_to_string(path) {
+            defs.extend(parse::agents(&text, path, &mut warnings));
         }
     }
     merge::apply(defs, warnings)
