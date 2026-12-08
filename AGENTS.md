@@ -26,7 +26,7 @@ El flujo es `main` → `ui` → `scan` → `agents` → `toggle`/`config`/`trash
   - `None`: no se puede alternar.
 - `agents.rs` + `agents/<agente>.rs`: aquí está todo lo que es propio de cada agente. `agents/registry.rs` mantiene el `Registry` en tiempo de ejecución: `builtin.json` trae las 9 definiciones por defecto, `parse.rs` lee el JSON(C) del usuario, `merge.rs` las combina por `id` (global > built-in, proyecto > global) y `paths.rs` decide la ruta del archivo en cada SO. `main` llama a `agents::init` antes de abrir la TUI; los tests usan el registry por defecto o uno explícito con `scan_with`.
 
-  Cada `AgentDef` tiene sus bases (global y de proyecto), sus `Location`s (`sub`, `via`, `recursive`) y un `PluginSpec`: `claude`, `opencode` o `cursor` para los scanners propios, o `folder`/`array` para los agentes definidos por JSON (`agents/generic.rs`).
+  Cada `AgentDef` tiene sus bases (global y de proyecto), sus `Location`s (`sub`, `via`, `recursive`), un `PluginSpec` (`claude`, `opencode` o `cursor` para los scanners propios, o `folder`/`array` para los agentes definidos por JSON en `agents/generic.rs`), su `color` y sus rutas `detect`. `load` descarta los agentes no instalados: un agente existe si su base global está en el home, su base de proyecto está en el proyecto o alguna ruta `detect` aparece en cualquiera de los dos.
 
   El registry determina el orden de escaneo y de las pestañas. `base_dirs` saca de él las bases y carpetas `via` donde se puede crear `.disabled/`.
 - `scan.rs`: recorre el registry sin conocer ningún agente en concreto. Para cada ubicación lee la carpeta activa y su copia en `.disabled/`. Después:

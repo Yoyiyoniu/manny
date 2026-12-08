@@ -18,16 +18,9 @@ pub(super) const RED: Color = Color::Rgb(248, 81, 73); // #f85149
 pub(super) const RED_BG: Color = Color::Rgb(218, 54, 51); // #da3633
 pub(super) const YELLOW: Color = Color::Rgb(210, 153, 34); // #d29922
 pub(super) const WHITE: Color = Color::Rgb(255, 255, 255);
-pub(super) const ORANGE: Color = Color::Rgb(240, 136, 62); // #f0883e
-pub(super) const CYAN: Color = Color::Rgb(57, 197, 207); // #39c5cf
 
 pub(super) fn agent_color(agent: Agent) -> Color {
-    crate::agents::current().color(agent).and_then(hex_color).unwrap_or(match agent {
-        Agent::Claude => ORANGE,
-        Agent::OpenCode => CYAN,
-        Agent::Cursor => WHITE,
-        _ => FG_MUTED,
-    })
+    crate::agents::current().color(agent).and_then(hex_color).unwrap_or(WHITE)
 }
 
 fn hex_color(text: &str) -> Option<Color> {

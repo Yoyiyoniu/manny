@@ -35,6 +35,16 @@ fn parses_locations_recursive_via_and_plugins() {
 }
 
 #[test]
+fn parses_detect_paths() {
+    let defs = super::super::parse::agents(
+        r#"{"agents":[{"id":"x","globalBase":".x","projectBase":".x","detect":[".x",".config/x"]}]}"#,
+        Path::new("test.json"),
+        &mut vec![],
+    );
+    assert_eq!(defs[0].detect, [".x", ".config/x"]);
+}
+
+#[test]
 fn invalid_json_is_reported_and_ignored() {
     let mut warnings = vec![];
     let defs = super::super::parse::agents("{ roto", Path::new("bad.json"), &mut warnings);

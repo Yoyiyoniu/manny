@@ -15,6 +15,7 @@ fn custom_agent_definitions_are_scanned_from_their_own_bases() {
         project_base: ".mine".into(),
         locations: vec![crate::agents::Location { kind: Kind::Skill, sub: "skills".into(), via: None, recursive: false }],
         plugins: None,
+        detect: vec![],
         disabled: false,
     };
     let scan = scan_with(&f.home, None, &from_defs(vec![def]));

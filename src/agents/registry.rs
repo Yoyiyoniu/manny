@@ -24,7 +24,7 @@ pub fn builtin() -> Registry {
 
 pub fn load(home: &Path, project: Option<&Path>) -> Registry {
     let project_config = project.map(paths::project);
-    load_from(Some(&paths::global(home)), project_config.as_deref())
+    load_from(Some(&paths::global(home)), project_config.as_deref()).installed(home, project)
 }
 
 pub(crate) fn load_from(global: Option<&Path>, project_config: Option<&Path>) -> Registry {
@@ -56,6 +56,11 @@ pub fn current() -> Arc<Registry> {
 }
 
 impl Registry {
+    fn installed(mut self, home: &Path, project: Option<&Path>) -> Self {
+        self.agents.retain(|def| is_installed(def, home, project));
+        self
+    }
+
     pub fn base_dirs(&self, scope: crate::model::Scope) -> Vec<&str> {
         let mut dirs: Vec<&str> = self.agents.iter().map(|d| d.base(scope)).collect();
         for def in &self.agents {
@@ -99,6 +104,11 @@ impl Registry {
             None => vec![],
         }
     }
+}
+
+fn is_installed(def: &AgentDef, home: &Path, project: Option<&Path>) -> bool {
+    let exists = |p: &str| home.join(p).exists() || project.is_some_and(|root| root.join(p).exists());
+    if def.detect.is_empty() { exists(&def.global_base) || exists(&def.project_base) } else { def.detect.iter().any(|p| exists(p)) }
 }
 
 #[cfg(test)]

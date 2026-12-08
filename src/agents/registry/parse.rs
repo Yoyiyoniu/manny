@@ -41,6 +41,17 @@ fn boolean(v: &JsonValue, key: &str) -> bool {
     matches!(v, JsonValue::Object(o) if o.get_boolean(key) == Some(true))
 }
 
+fn strings(v: &JsonValue, key: &str) -> Vec<String> {
+    let JsonValue::Object(o) = v else { return vec![] };
+    let Some(JsonValue::Array(a)) = o.get(key) else { return vec![] };
+    a.iter()
+        .filter_map(|e| match e {
+            JsonValue::String(s) => Some(s.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
 fn locations(v: &JsonValue, path: &Path, warnings: &mut Vec<String>) -> Vec<Location> {
     let JsonValue::Object(o) = v else { return vec![] };
     let Some(JsonValue::Array(entries)) = o.get("locations") else { return vec![] };
@@ -125,6 +136,7 @@ pub(super) fn agents(text: &str, path: &Path, warnings: &mut Vec<String>) -> Vec
                 project_base: String::new(),
                 locations: vec![],
                 plugins: None,
+                detect: vec![],
                 disabled: true,
             });
             continue;
@@ -152,6 +164,7 @@ pub(super) fn agents(text: &str, path: &Path, warnings: &mut Vec<String>) -> Vec
             project_base,
             locations: locations(e, path, warnings),
             plugins,
+            detect: strings(e, "detect"),
             disabled,
         });
     }

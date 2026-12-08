@@ -110,10 +110,12 @@ be extended or overridden with a JSONC file:
 - Project override: `<project>/.manny/agents.json`
 
 Definitions are merged by `id`: the global file overrides built-ins, and the project
-file overrides the global one. `"disabled": true` removes an agent (only the `id` is
-needed). An invalid file is ignored with a warning in the UI; startup still works.
-The configuration is read at startup, so restart manny after editing it (`F5` only
-rescans folders).
+file overrides the global one. Only agents that are actually installed are shown: an
+agent appears when its `globalBase` exists in your home, its `projectBase` exists in the
+project, or any path listed in `detect` exists in either place. `"disabled": true`
+removes an agent (only the `id` is needed). An invalid file is ignored with a warning in
+the UI; startup still works. The configuration is read at startup, so restart manny
+after editing it (`F5` only rescans folders).
 
 ```jsonc
 {
@@ -133,6 +135,12 @@ rescans folders).
   ]
 }
 ```
+
+Every field except `id`, `globalBase` and `projectBase` is optional: `label` defaults
+to the id, `color` (hex, used for the tab, the group marker and the detail) defaults to
+white, and `detect` defaults to the two bases. Use `detect` to point at the real
+installation marker when the agent stores its config elsewhere, for example
+`"detect": [".config/myagent", ".myagent"]`.
 
 `kind` is `skill`, `agent`, `command` or `plugin`; `recursive: true` includes nested
 folders (commands do this by default for Claude Code). `via` adds a shared folder that

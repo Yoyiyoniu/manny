@@ -21,6 +21,7 @@ pub struct AgentDef {
     pub project_base: String,
     pub locations: Vec<Location>,
     pub plugins: Option<PluginSpec>,
+    pub detect: Vec<String>,
     pub disabled: bool,
 }
 

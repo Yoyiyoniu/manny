@@ -13,6 +13,7 @@ fn def() -> AgentDef {
         project_base: ".mine".into(),
         locations: vec![],
         plugins: None,
+        detect: vec![],
         disabled: false,
     }
 }
