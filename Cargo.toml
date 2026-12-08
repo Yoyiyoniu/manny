@@ -1,6 +1,6 @@
 [package]
 name = "manny"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2024"
 description = "TUI to list, inspect and enable/disable skills, plugins, subagents and commands of Claude Code, OpenCode and Cursor"
 license = "MIT"
