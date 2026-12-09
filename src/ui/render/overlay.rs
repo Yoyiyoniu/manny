@@ -33,7 +33,7 @@ impl App {
             Span::styled(format!("“{}”", preview(copied)), MUTED),
             Span::styled(format!("  {}", copied_size(copied)), Style::new().fg(FG_FAINT)),
         ]);
-        let width = (title.width().max(detail.width()) as u16 + TOAST_CHROME_W).min(body.width);
+        let width = u16::try_from(title.width().max(detail.width())).unwrap_or(u16::MAX).saturating_add(TOAST_CHROME_W).min(body.width);
         let area = Rect {
             x: body.right().saturating_sub(width + TOAST_MARGIN_X),
             y: body.bottom().saturating_sub(TOAST_H + TOAST_MARGIN_Y),
@@ -140,7 +140,7 @@ impl App {
         ]));
         let area = f.area();
         let w = area.width * 4 / 5;
-        let h = (lines.len() as u16 + 4).min(area.height);
+        let h = u16::try_from(lines.len()).unwrap_or(u16::MAX).saturating_add(4).min(area.height);
         let rect = Rect { x: area.x + (area.width - w) / 2, y: area.y + (area.height - h) / 2, width: w, height: h };
         let block = self.panel(true).padding(Padding::uniform(1)).style(Style::new().bg(OVERLAY));
         f.render_widget(Clear, rect);

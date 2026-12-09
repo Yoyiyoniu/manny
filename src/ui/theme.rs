@@ -30,8 +30,8 @@ fn hex_color(text: &str) -> Option<Color> {
     if hex.len() != 6 {
         return None;
     }
-    let n = u32::from_str_radix(hex, 16).ok()?;
-    Some(Color::Rgb((n >> 16) as u8, (n >> 8) as u8, n as u8))
+    let [_, r, g, b] = u32::from_str_radix(hex, 16).ok()?.to_be_bytes();
+    Some(Color::Rgb(r, g, b))
 }
 
 pub(super) const MUTED: Style = Style::new().fg(FG_MUTED);

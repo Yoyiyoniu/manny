@@ -124,7 +124,8 @@ impl App {
             return;
         }
         let hints = Line::from(spans);
-        let [left, right] = Layout::horizontal([Constraint::Length(hints.width() as u16), Constraint::Min(0)]).areas(area);
+        let [left, right] =
+            Layout::horizontal([Constraint::Length(u16::try_from(hints.width()).unwrap_or(u16::MAX)), Constraint::Min(0)]).areas(area);
         f.render_widget(hints, left);
         let warning = Line::styled(format!("{} ", self.warning), Style::new().fg(YELLOW));
         f.render_widget(Paragraph::new(warning).alignment(Alignment::Right), right);

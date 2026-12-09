@@ -19,6 +19,6 @@ pub(super) fn apply(defs: Vec<crate::agents::AgentDef>, warnings: Vec<String>) -
 
 pub(super) fn number(agents: &mut [crate::agents::AgentDef]) {
     for (i, def) in agents.iter_mut().enumerate() {
-        def.agent = Agent(i as u16);
+        def.agent = Agent(u16::try_from(i).unwrap_or(u16::MAX));
     }
 }
