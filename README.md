@@ -48,10 +48,12 @@ Without `--project`, the project root is the nearest parent folder with `.git`, 
 current folder. When the project root is your home folder, only global items are listed.
 
 The screen has three panels: the agents on the left, the list in the middle and the
-detail on the right. **All**, the first agent entry, groups items with the same exact
+detail on the right. Above the list, a 2×2 grid of tiles (Skills, Plugins, Agents,
+Commands) picks which type the list shows, each with its count; while searching, it jumps
+to a type with results if the current one has none. **All**, the first agent entry, groups items with the same exact
 name, from any agent or shared folder, in one row with the agents that see it and a
 location count. The other entries show only that agent's locations. Click or hover a
-panel to give it the keyboard, click an agent or a row to select it, drag the borders
+panel to give it the keyboard, click an agent, a tile or a row to select it, drag the borders
 between panels to resize them, and use the mouse wheel to scroll. Drag over text inside a panel to select
 it: it is copied to the clipboard when you release the button (OSC 52; kitty, foot,
 WezTerm, Ghostty, Alacritty and xterm support it).
@@ -60,10 +62,10 @@ WezTerm, Ghostty, Alacritty and xterm support it).
 
 | Key | In the list | In the detail panel |
 | --- | --- | --- |
-| `↑` `↓` | Move (in the agents panel: change agent) | Move through the agents of the selected item |
+| `↑` `↓` | Move; `↑` on the first row goes to the type grid (in the agents panel: change agent) | Move through the agents of the selected item |
 | `Tab` `Shift+Tab` | Next / previous tab | Next / previous tab |
-| `Enter` | Open the agents panel or expand a plugin | |
-| `→` `←` | Move between the agents, list and detail panels | Back to the list |
+| `Enter` | Open the detail panel or expand a plugin; in the type grid, go to the list | |
+| `→` `←` | Move between the agents, type grid, list and detail panels; in the grid, arrows move between tiles | Back to the list |
 | `s` | Sort by name, state or scope | |
 | `t` | Enable / disable the selected item | Enable / disable the selected location |
 | `c` | Copy the selected item's path | Copy the selected location's path |
