@@ -43,6 +43,10 @@ impl App {
             KeyCode::Char('t') if matches!(row, Some(Row::Group(_))) => self.toggle_detail(row),
             KeyCode::Char('t') => self.request_toggle(row),
             KeyCode::Char('c') => self.copy_path(row),
+            KeyCode::Char('r') => {
+                self.raw_markdown = !self.raw_markdown;
+                self.detail_scroll = 0;
+            }
             KeyCode::Char('a') if detail => self.toggle_all(row),
             KeyCode::Delete if detail => self.request_delete_detail(row),
             KeyCode::Delete => self.request_delete(row),

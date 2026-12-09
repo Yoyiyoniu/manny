@@ -1,5 +1,6 @@
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::Span;
+use tui_markdown::StyleSheet;
 
 use crate::agents::Registry;
 use crate::model::Agent;
@@ -39,6 +40,60 @@ pub(super) const BOLD: Style = Style::new().fg(FG).add_modifier(Modifier::BOLD);
 pub(super) const TEXT: Style = Style::new().fg(FG);
 /// Ancho de la columna de claves en el detalle.
 pub(super) const KEY_W: usize = 13;
+pub(super) const CODE_FENCE: &str = "\u{E000}";
+
+#[derive(Clone)]
+pub(super) struct MarkdownStyle;
+
+impl StyleSheet for MarkdownStyle {
+    fn heading(&self, level: u8) -> Style {
+        match level {
+            1 => BOLD.fg(ACCENT).add_modifier(Modifier::UNDERLINED),
+            2 => BOLD.fg(ACCENT),
+            _ => BOLD,
+        }
+    }
+
+    fn heading_marker(&self, _level: u8) -> &str {
+        ""
+    }
+
+    fn code_block_fence(&self) -> &str {
+        CODE_FENCE
+    }
+
+    fn code(&self) -> Style {
+        TEXT.bg(RAISED)
+    }
+
+    fn link(&self) -> Style {
+        Style::new().fg(ACCENT).add_modifier(Modifier::UNDERLINED)
+    }
+
+    fn blockquote(&self) -> Style {
+        MUTED
+    }
+
+    fn metadata_block(&self) -> Style {
+        MUTED
+    }
+
+    fn table_header(&self) -> Style {
+        BOLD
+    }
+
+    fn table_cell(&self) -> Style {
+        TEXT
+    }
+
+    fn table_border(&self) -> Style {
+        Style::new().fg(BORDER)
+    }
+
+    fn list_marker(&self) -> Style {
+        Style::new().fg(ACCENT)
+    }
+}
 
 /// Texto con relleno de un espacio a cada lado sobre un fondo: contadores, etiquetas y teclas.
 pub(super) fn pill(text: impl std::fmt::Display, bg: Color, fg: Color) -> Span<'static> {

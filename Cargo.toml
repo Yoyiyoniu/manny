@@ -23,6 +23,7 @@ unwrap_used = "warn"
 crossterm = "0.29.0"
 jsonc-parser = { version = "0.34.2", features = ["cst"] }
 ratatui = "0.30.2"
+tui-markdown = "0.3.13"
 yaml-rust2 = "0.13.2"
 
 [target.'cfg(windows)'.dependencies]

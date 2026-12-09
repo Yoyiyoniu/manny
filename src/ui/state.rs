@@ -31,6 +31,7 @@ impl App {
             filter: String::new(),
             detail_scroll: 0,
             detail_max: Cell::new(0),
+            raw_markdown: false,
             list_offset: Cell::new(0),
             list_area: Cell::new(Rect::ZERO),
             panels: Cell::new([Rect::ZERO; 3]),

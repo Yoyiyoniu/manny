@@ -77,9 +77,16 @@ impl App {
         let keys: &[(&str, &str)] = match (&self.mode, self.focus) {
             (Mode::Search, _) => &[("Enter", "keep"), ("Esc", "clear"), ("Ctrl+V", "paste")],
             (Mode::Confirm(..), _) => &[("Enter", "confirm"), ("Esc", "cancel")],
-            (Mode::Normal, Focus::Detail) => {
-                &[("↑↓", "agent"), ("t", "toggle"), ("c", "copy"), ("a", "all"), ("PgUp/PgDn", "scroll"), ("←", "back"), ("q", "quit")]
-            }
+            (Mode::Normal, Focus::Detail) => &[
+                ("↑↓", "agent"),
+                ("t", "toggle"),
+                ("c", "copy"),
+                ("a", "all"),
+                ("r", "raw"),
+                ("PgUp/PgDn", "scroll"),
+                ("←", "back"),
+                ("q", "quit"),
+            ],
             (Mode::Normal, Focus::Agents) => &[("↑↓", "agent"), ("→", "types"), ("q", "quit")],
             (Mode::Normal, Focus::Kinds) => &[("←→↑↓", "type"), ("Enter", "list"), ("q", "quit")],
             (Mode::Normal, Focus::List) => &[
@@ -89,6 +96,7 @@ impl App {
                 ("t", "toggle"),
                 ("c", "copy"),
                 ("Del", "delete"),
+                ("r", "raw"),
                 ("Ctrl+F", "search"),
                 ("q", "quit"),
                 ("F5", "refresh"),

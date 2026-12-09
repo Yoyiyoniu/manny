@@ -31,7 +31,7 @@ use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 
-use super::text::{wrap, wrap_code};
+use super::text::{wrap, wrap_code, wrap_line};
 use super::theme::{CANVAS, RAISED};
 use super::*;
 use crate::fixtures::*;
