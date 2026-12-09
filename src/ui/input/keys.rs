@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use crossterm::event::KeyCode;
 
 use super::super::{Action, App, Focus, Mode, Row, Tone, tab_agents};
@@ -14,7 +16,7 @@ impl App {
             KeyCode::Up if agents => self.move_agent(false),
             KeyCode::Down if agents => self.move_agent(true),
             KeyCode::Right | KeyCode::Enter if agents => self.focus = Focus::List,
-            KeyCode::Char(' ') | KeyCode::Delete if agents => {}
+            KeyCode::Char('t') | KeyCode::Char('c') | KeyCode::Delete if agents => {}
             KeyCode::Up if detail => self.detail_move(false),
             KeyCode::Down if detail => self.detail_move(true),
             KeyCode::PageUp if detail => self.detail_scroll = self.detail_scroll.saturating_sub(10),
@@ -25,14 +27,11 @@ impl App {
             KeyCode::BackTab => self.switch_tab(tab_agents(&self.registry).count() - 1),
             KeyCode::Right if matches!(row, Some(Row::Group(_) | Row::Item(_) | Row::Child(..))) => self.focus = Focus::Detail,
             KeyCode::Left => self.focus = if detail { Focus::List } else { Focus::Agents },
-            KeyCode::Enter if detail => self.enter_detail(),
+            KeyCode::Enter if detail => {}
             KeyCode::Enter => self.enter(row),
-            KeyCode::Char(' ') if detail => self.toggle_detail(row),
-            KeyCode::Char(' ') if matches!(row, Some(Row::Group(_))) => {
-                self.focus = Focus::Detail;
-                self.detail_sel = 0;
-            }
-            KeyCode::Char(' ') => self.request_toggle(row),
+            KeyCode::Char('t') if matches!(row, Some(Row::Group(_))) => self.toggle_detail(row),
+            KeyCode::Char('t') => self.request_toggle(row),
+            KeyCode::Char('c') => self.copy_path(row),
             KeyCode::Char('a') if detail => self.toggle_all(row),
             KeyCode::Delete if detail => self.request_delete_detail(row),
             KeyCode::Delete => self.request_delete(row),
@@ -86,11 +85,15 @@ impl App {
         }
     }
 
-    fn enter_detail(&mut self) {
-        let Some(Row::Group(g)) = self.rows().get(self.selected).copied() else { return };
-        match self.selected_member(g).and_then(|m| self.items[m].main_file.clone()) {
-            Some(file) => self.open = Some(file),
-            None => self.say(Tone::Warn, "nothing to open".into()),
+    fn copy_path(&mut self, row: Option<Row>) {
+        let path = match row {
+            Some(Row::Group(g)) => self.selected_member(g).map(|m| self.items[m].path.clone()),
+            r => self.item_at(r).map(|i| i.path.clone()),
+        };
+        if let Some(path) = path {
+            let text = path.display().to_string();
+            self.toast = Some((text.clone(), Instant::now()));
+            self.clipboard = Some(text);
         }
     }
 
@@ -136,11 +139,7 @@ impl App {
                     self.expanded.insert(id);
                 }
             }
-            r => match self.item_at(r).map(|i| i.main_file.clone()) {
-                Some(Some(file)) => self.open = Some(file),
-                Some(None) => self.say(Tone::Warn, "nothing to open".into()),
-                None => {}
-            },
+            _ => {}
         }
     }
 

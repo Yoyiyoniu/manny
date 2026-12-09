@@ -10,10 +10,10 @@ fn all_tab_groups_by_name_and_toggles_one_agent() {
     assert!(s.lines().any(|l| l.contains("● tdd [G]")), "falta el grupo tdd\n{s}");
 
     select(&mut a, "tdd");
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Right);
     let members = a.members(&a.groups[selected_group(&a)]);
     a.detail_sel = members.iter().position(|&m| a.items[m].agent == agent("opencode")).unwrap();
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('t'));
     press(&mut a, KeyCode::Enter);
     let state = |a: &App, agent| a.items.iter().find(|i| i.name == "tdd" && i.agent == agent).map(|i| i.state);
     assert_eq!(state(&a, agent("opencode")), Some(State::Disabled), "{}", a.status);

@@ -1,15 +1,13 @@
 use super::*;
 
 #[test]
-fn space_opens_the_agents_panel_and_toggles_the_selected_location() {
+fn t_toggles_the_selected_location_without_leaving_the_list() {
     let f = fx();
     write(&f.home.join(".claude/agents/reviewer.md"), "");
     let mut a = app(&f);
     a.collapsed.clear();
     select(&mut a, "reviewer");
-    press(&mut a, KeyCode::Char(' '));
-    assert_eq!((a.focus, a.mode.clone()), (Focus::Detail, Mode::Normal));
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('t'));
     assert!(matches!(a.mode, Mode::Confirm(_, Action::Toggle)));
     press(&mut a, KeyCode::Enter);
     assert_eq!(a.mode, Mode::Normal);
@@ -26,8 +24,7 @@ fn shared_skill_asks_for_confirmation() {
     symlink("../../.agents/skills/find-skills", &f.home.join(".cursor/skills/find-skills"));
     let mut a = app(&f);
     select(&mut a, "find-skills");
-    press(&mut a, KeyCode::Char(' '));
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('t'));
     assert!(matches!(a.mode, Mode::Confirm(_, Action::Toggle)));
     let s = screen(&a);
     for p in ["~/.agents/skills/find-skills", "~/.claude/skills/find-skills", "~/.cursor/skills/find-skills"] {
@@ -38,7 +35,7 @@ fn shared_skill_asks_for_confirmation() {
     press(&mut a, KeyCode::Esc);
     assert_eq!(a.mode, Mode::Normal);
     assert!(f.home.join(".claude/skills/find-skills").exists());
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('t'));
     press(&mut a, KeyCode::Enter);
     assert!(!f.home.join(".claude/skills/find-skills").exists());
 }
@@ -50,7 +47,7 @@ fn all_toggles_every_location_of_the_group() {
     symlink("../../.agents/skills/find-skills", &f.home.join(".claude/skills/find-skills"));
     let mut a = app(&f);
     select(&mut a, "find-skills");
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Right);
     press(&mut a, KeyCode::Char('a'));
     assert!(matches!(a.mode, Mode::Confirm(_, Action::Toggle)));
     assert!(screen(&a).contains("~/.agents/skills/find-skills"), "{}", screen(&a));
@@ -67,6 +64,6 @@ fn cursor_cache_plugin_confirmation_repeats_the_note() {
     a.tab = 3;
     a.collapsed.clear();
     select(&mut a, "figma");
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('t'));
     assert!(screen(&a).contains("Cursor may re-download"), "{}", screen(&a));
 }

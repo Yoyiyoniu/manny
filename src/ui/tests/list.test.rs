@@ -57,13 +57,38 @@ fn tab_cycles_and_focus_moves_to_detail() {
 }
 
 #[test]
-fn enter_opens_the_detail_and_then_the_editor() {
+fn enter_opens_the_detail() {
     let f = fx();
     skill(&f.home.join(".claude/skills"), "tdd");
     let mut a = app(&f);
     select(&mut a, "tdd");
     press(&mut a, KeyCode::Enter);
     assert_eq!(a.focus, Focus::Detail);
-    press(&mut a, KeyCode::Enter);
-    assert_eq!(a.open, Some(f.home.join(".claude/skills/tdd/SKILL.md")));
+}
+
+#[test]
+fn c_copies_the_path_from_the_list_and_the_detail() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "tdd");
+    let mut a = app(&f);
+    select(&mut a, "tdd");
+    press(&mut a, KeyCode::Char('c'));
+    let path = f.home.join(".claude/skills/tdd").display().to_string();
+    assert_eq!(a.clipboard.as_deref(), Some(path.as_str()));
+    assert!(screen(&a).contains("Copied to clipboard"), "{}", screen(&a));
+    a.clipboard = None;
+    press(&mut a, KeyCode::Right);
+    press(&mut a, KeyCode::Char('c'));
+    assert_eq!(a.clipboard.as_deref(), Some(path.as_str()));
+}
+
+#[test]
+fn space_does_nothing() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "tdd");
+    let mut a = app(&f);
+    select(&mut a, "tdd");
+    press(&mut a, KeyCode::Char(' '));
+    assert_eq!(a.clipboard, None);
+    assert_eq!((a.focus, a.mode.clone()), (Focus::List, Mode::Normal));
 }

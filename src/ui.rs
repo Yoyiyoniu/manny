@@ -145,8 +145,6 @@ pub struct App {
     /// Papelera del sistema donde van los elementos eliminados.
     trash: Option<PathBuf>,
     pub quit: bool,
-    /// Archivo que el bucle principal debe abrir en $EDITOR.
-    pub open: Option<PathBuf>,
     pub clipboard: Option<String>,
     pub paste_requested: bool,
     toast: Option<(String, Instant)>,

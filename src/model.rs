@@ -67,7 +67,7 @@ pub struct Item {
     /// Pares clave/valor del origen (lockfile, marketplace, cache/local, config).
     pub source: Vec<(&'static str, String)>,
     pub notes: Vec<String>,
-    /// Archivo cuyo contenido se muestra y se abre en $EDITOR.
+    /// Archivo cuyo contenido se muestra en el panel de detalle.
     pub main_file: Option<PathBuf>,
 }
 

@@ -48,7 +48,6 @@ impl App {
             tone: Tone::Ok,
             warning: String::new(),
             quit: false,
-            open: None,
         };
         app.reload();
         app

@@ -9,8 +9,7 @@ fn s_cycles_the_sort_and_keeps_the_selection() {
     let mut a = app(&f);
     a.tab = 1;
     select(&mut a, "a-off");
-    press(&mut a, KeyCode::Char(' '));
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('t'));
     press(&mut a, KeyCode::Enter);
     let names = |a: &App| {
         a.rows()

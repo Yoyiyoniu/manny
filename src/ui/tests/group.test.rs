@@ -35,7 +35,7 @@ fn mixed_group_is_marked_half() {
     let mut a = app(&f);
     select_member(&mut a, "dup", agent("claude"));
     press(&mut a, KeyCode::Right);
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('t'));
     press(&mut a, KeyCode::Enter);
     assert!(screen(&a).contains("◐ dup [G]"), "{}", screen(&a));
 }
@@ -97,7 +97,7 @@ fn detail_lists_enabled_locations_first() {
     let members = a.members(&a.groups[g]);
     a.detail_sel = members.iter().position(|&m| a.items[m].agent == agent("claude")).unwrap();
     press(&mut a, KeyCode::Right);
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('t'));
     press(&mut a, KeyCode::Enter);
     let Row::Group(g) = a.rows()[a.selected] else { panic!() };
     let ranks: Vec<u8> = a
@@ -148,10 +148,23 @@ fn toggling_one_location_leaves_the_other_copy() {
     let mut a = app(&f);
     select_member(&mut a, "dup", agent("claude"));
     press(&mut a, KeyCode::Right);
-    press(&mut a, KeyCode::Char(' '));
+    press(&mut a, KeyCode::Char('t'));
     press(&mut a, KeyCode::Enter);
     assert!(!f.home.join(".claude/skills/dup").exists());
     assert!(f.home.join(".agents/skills/dup").exists());
+}
+
+#[test]
+fn c_copies_the_path_of_the_selected_location() {
+    let f = fx();
+    skill(&f.home.join(".claude/skills"), "dup");
+    skill(&f.home.join(".agents/skills"), "dup");
+    let mut a = app(&f);
+    select_member(&mut a, "dup", agent("claude"));
+    press(&mut a, KeyCode::Right);
+    press(&mut a, KeyCode::Char('c'));
+    let path = f.home.join(".claude/skills/dup").display().to_string();
+    assert_eq!(a.clipboard.as_deref(), Some(path.as_str()));
 }
 
 #[test]

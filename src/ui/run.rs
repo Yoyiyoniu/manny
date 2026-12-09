@@ -1,8 +1,7 @@
 mod clipboard;
 
 use std::io::{self, stdout};
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::PathBuf;
 
 use crossterm::event::{self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture, Event};
 use crossterm::execute;
@@ -56,38 +55,8 @@ fn event_loop(terminal: &mut DefaultTerminal, app: &mut App) -> io::Result<()> {
             shown = app.pointer;
             set_pointer(shown)?;
         }
-        if let Some(file) = app.open.take() {
-            open_editor(terminal, app, &file)?;
-            shown = DEFAULT_POINTER;
-        }
     }
     Ok(())
-}
-
-/// Suspende la TUI, ejecuta `$EDITOR <archivo>` y la restaura. `$EDITOR` se separa por espacios.
-fn open_editor(terminal: &mut DefaultTerminal, app: &mut App, file: &Path) -> io::Result<()> {
-    let editor = editor_command();
-    let mut parts = editor.split_whitespace();
-    let Some(cmd) = parts.next() else {
-        app.say(Tone::Err, "EDITOR is not set".into());
-        return Ok(());
-    };
-    restore();
-    let status = Command::new(cmd).args(parts).arg(file).status();
-    *terminal = ratatui::init();
-    execute!(stdout(), EnableMouseCapture, EnableBracketedPaste)?;
-    terminal.clear()?;
-    match status {
-        Ok(s) if s.success() => app.status.clear(),
-        Ok(s) => app.say(Tone::Err, format!("{cmd} exited with {s}")),
-        Err(e) => app.say(Tone::Err, format!("{cmd}: {e}")),
-    }
-    app.reload();
-    Ok(())
-}
-
-fn editor_command() -> String {
-    std::env::var("EDITOR").unwrap_or_else(|_| if cfg!(windows) { "notepad".into() } else { String::new() })
 }
 
 fn set_pointer(shape: &str) -> io::Result<()> {
