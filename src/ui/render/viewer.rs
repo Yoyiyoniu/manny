@@ -5,7 +5,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
 use super::super::App;
-use super::super::text::chunks;
+use super::super::text::wrap_code;
 use super::super::theme::{BOLD, BORDER, FG_FAINT, MUTED, RED, TEXT};
 
 impl App {
@@ -36,7 +36,7 @@ impl App {
             if i > 0 && in_frontmatter && l.trim_end() == "---" {
                 in_frontmatter = false;
             }
-            for (n, part) in chunks(l, text_w).into_iter().enumerate() {
+            for (n, part) in wrap_code(l, text_w).into_iter().enumerate() {
                 let num = if n == 0 { format!("{:>gutter$}", i + 1) } else { " ".repeat(gutter) };
                 let pad = text_w.saturating_sub(part.chars().count());
                 out.push(Line::from(vec![

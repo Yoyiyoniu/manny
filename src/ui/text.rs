@@ -31,3 +31,29 @@ pub(super) fn chunks(text: &str, width: usize) -> Vec<String> {
     }
     chars.chunks(width.max(1)).map(|c| c.iter().collect()).collect()
 }
+
+pub(super) fn wrap_code(text: &str, width: usize) -> Vec<String> {
+    let width = width.max(1);
+    let chars: Vec<char> = text.chars().collect();
+    let indent = chars.iter().position(|c| c.is_alphanumeric()).unwrap_or(0).min(width / 2);
+    let mut out = vec![];
+    let mut rest = &chars[..];
+    let mut room = width;
+    let mut min_break = indent;
+    let mut pad = String::new();
+    while rest.len() > room {
+        let take = rest[..=room].iter().rposition(|&c| c == ' ').filter(|&p| p > min_break).unwrap_or(room);
+        out.push(pad.clone() + rest[..take].iter().collect::<String>().trim_end());
+        rest = &rest[take..];
+        while rest.first() == Some(&' ') {
+            rest = &rest[1..];
+        }
+        room = width - indent;
+        min_break = 0;
+        pad = " ".repeat(indent);
+    }
+    if out.is_empty() || !rest.is_empty() {
+        out.push(pad + &rest.iter().collect::<String>());
+    }
+    out
+}
