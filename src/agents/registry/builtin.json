@@ -1,119 +1,50 @@
 {
-  "agents": [
-    {
-      "id": "claude",
-      "label": "Claude Code",
-      "color": "#f0883e",
-      "globalBase": ".claude",
-      "projectBase": ".claude",
-      "locations": [
-        { "kind": "skill", "sub": "skills" },
-        { "kind": "agent", "sub": "agents" },
-        { "kind": "command", "sub": "commands", "recursive": true }
-      ],
-      "plugins": "claude"
-    },
-    {
-      "id": "opencode",
-      "label": "OpenCode",
-      "color": "#39c5cf",
-      "globalBase": ".config/opencode",
-      "projectBase": ".opencode",
-      "locations": [
-        { "kind": "skill", "sub": "skills" },
-        { "kind": "agent", "sub": "agents" },
-        { "kind": "command", "sub": "commands" },
-        { "kind": "plugin", "sub": "plugins" },
-        { "kind": "skill", "sub": "skills", "via": ".claude" },
-        { "kind": "skill", "sub": "skills", "via": ".agents" }
-      ],
-      "plugins": "opencode"
-    },
-    {
-      "id": "cursor",
-      "label": "Cursor",
-      "color": "#ffffff",
-      "globalBase": ".cursor",
-      "projectBase": ".cursor",
-      "locations": [
-        { "kind": "skill", "sub": "skills" },
-        { "kind": "agent", "sub": "agents" },
-        { "kind": "command", "sub": "commands" },
-        { "kind": "skill", "sub": "skills", "via": ".agents" },
-        { "kind": "skill", "sub": "skills", "via": ".claude" },
-        { "kind": "skill", "sub": "skills", "via": ".codex" },
-        { "kind": "agent", "sub": "agents", "via": ".claude" }
-      ],
-      "plugins": "cursor"
-    },
-    {
-      "id": "gemini",
-      "label": "Gemini CLI",
-      "color": "#4285f4",
-      "globalBase": ".gemini",
-      "projectBase": ".gemini",
-      "locations": [
-        { "kind": "skill", "sub": "skills" },
-        { "kind": "skill", "sub": "skills", "via": ".agents" }
-      ]
-    },
-    {
-      "id": "copilot",
-      "label": "GitHub Copilot CLI",
-      "color": "#a371f7",
-      "globalBase": ".copilot",
-      "projectBase": ".github",
-      "locations": [
-        { "kind": "skill", "sub": "skills" },
-        { "kind": "skill", "sub": "skills", "via": ".agents" },
-        { "kind": "skill", "sub": "skills", "via": ".claude" }
-      ]
-    },
-    {
-      "id": "windsurf",
-      "label": "Windsurf",
-      "color": "#3fb950",
-      "globalBase": ".codeium/windsurf",
-      "projectBase": ".windsurf",
-      "locations": [
-        { "kind": "skill", "sub": "skills" },
-        { "kind": "skill", "sub": "skills", "via": ".agents" }
-      ]
-    },
-    {
-      "id": "cline",
-      "label": "Cline",
-      "color": "#f778ba",
-      "globalBase": ".cline",
-      "projectBase": ".cline",
-      "locations": [
-        { "kind": "skill", "sub": "skills" },
-        { "kind": "skill", "sub": "skills", "via": ".agents" },
-        { "kind": "skill", "sub": "skills", "via": ".clinerules" },
-        { "kind": "skill", "sub": "skills", "via": ".claude" }
-      ]
-    },
-    {
-      "id": "roo",
-      "label": "Roo Code",
-      "color": "#ff7b72",
-      "globalBase": ".roo",
-      "projectBase": ".roo",
-      "locations": [
-        { "kind": "skill", "sub": "skills" },
-        { "kind": "skill", "sub": "skills", "via": ".agents" }
-      ]
-    },
-    {
-      "id": "kiro",
-      "label": "Kiro",
-      "color": "#d29922",
-      "globalBase": ".kiro",
-      "projectBase": ".kiro",
-      "locations": [
-        { "kind": "skill", "sub": "skills" },
-        { "kind": "skill", "sub": "skills", "via": ".agents" }
-      ]
-    }
-  ]
+	"agents": [
+		{
+			"id": "claude",
+			"label": "Claude Code",
+			"color": "#f0883e",
+			"globalBase": ".claude",
+			"projectBase": ".claude",
+			"locations": [
+				{ "kind": "skill", "sub": "skills" },
+				{ "kind": "agent", "sub": "agents" },
+				{ "kind": "command", "sub": "commands", "recursive": true }
+			],
+			"plugins": "claude"
+		},
+		{
+			"id": "opencode",
+			"label": "OpenCode",
+			"color": "#39c5cf",
+			"globalBase": ".config/opencode",
+			"projectBase": ".opencode",
+			"locations": [
+				{ "kind": "skill", "sub": "skills" },
+				{ "kind": "agent", "sub": "agents" },
+				{ "kind": "command", "sub": "commands" },
+				{ "kind": "plugin", "sub": "plugins" },
+				{ "kind": "skill", "sub": "skills", "via": ".claude" },
+				{ "kind": "skill", "sub": "skills", "via": ".agents" }
+			],
+			"plugins": "opencode"
+		},
+		{
+			"id": "cursor",
+			"label": "Cursor",
+			"color": "#ffffff",
+			"globalBase": ".cursor",
+			"projectBase": ".cursor",
+			"locations": [
+				{ "kind": "skill", "sub": "skills" },
+				{ "kind": "agent", "sub": "agents" },
+				{ "kind": "command", "sub": "commands" },
+				{ "kind": "skill", "sub": "skills", "via": ".agents" },
+				{ "kind": "skill", "sub": "skills", "via": ".claude" },
+				{ "kind": "skill", "sub": "skills", "via": ".codex" },
+				{ "kind": "agent", "sub": "agents", "via": ".claude" }
+			],
+			"plugins": "cursor"
+		}
+	]
 }

@@ -1,6 +1,6 @@
 use ratatui::Frame;
 use ratatui::layout::{Margin, Rect};
-use ratatui::style::Style;
+use ratatui::style::{Color, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{HighlightSpacing, List, ListItem, ListState, Scrollbar, ScrollbarOrientation, ScrollbarState};
 
@@ -33,18 +33,21 @@ impl App {
                 }
                 Row::Item(i) => {
                     let it = &self.items[i];
-                    let mut spans = row_spans(it, "  ");
+                    let mut spans = row_spans(it, "  ", agent_color(&self.registry, it.agent));
                     if !it.children.is_empty() {
                         spans.push(Span::styled(if self.expanded.contains(&it.id) { " ▾" } else { " ▸" }, MUTED));
                     }
                     if self.agent().is_none() {
-                        spans.push(Span::styled(format!(" · {}", it.agent.label()), Style::new().fg(agent_color(it.agent))));
+                        spans.push(Span::styled(
+                            format!(" · {}", self.registry.label(it.agent)),
+                            Style::new().fg(agent_color(&self.registry, it.agent)),
+                        ));
                     }
                     ListItem::new(Line::from(spans))
                 }
                 Row::Child(i, c) => {
                     let it = &self.items[i].children[c];
-                    let mut spans = row_spans(it, "    ");
+                    let mut spans = row_spans(it, "    ", agent_color(&self.registry, it.agent));
                     spans.push(Span::styled(format!(" {}", it.kind.label()), MUTED));
                     ListItem::new(Line::from(spans))
                 }
@@ -98,8 +101,8 @@ impl App {
 }
 
 /// Marcador de estado, nombre, alcance y `via`. Las filas desactivadas van atenuadas.
-fn row_spans(it: &Item, indent: &'static str) -> Vec<Span<'static>> {
-    let (marker, marker_style) = state_marker(it.state, it.agent);
+fn row_spans(it: &Item, indent: &'static str, color: Color) -> Vec<Span<'static>> {
+    let (marker, marker_style) = state_marker(it.state, color);
     let text = if it.state == State::Disabled { DIMMED } else { TEXT };
     let mut spans = vec![
         Span::raw(indent),

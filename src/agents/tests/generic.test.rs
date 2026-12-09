@@ -5,10 +5,10 @@ use crate::toggle;
 
 fn def() -> AgentDef {
     AgentDef {
-        agent: Agent::Custom(0),
+        agent: Agent(0),
         id: "mine".into(),
         label: "Mine".into(),
-        color: "#123456".into(),
+        color: Some("#123456".into()),
         global_base: ".mine".into(),
         project_base: ".mine".into(),
         locations: vec![],
@@ -26,7 +26,7 @@ fn folder_plugins_are_scanned_as_movable_files() {
     let items = generic::scan(&def(), &spec, &f.home, None, &mut vec![]);
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].name, "review");
-    assert_eq!(items[0].agent, Agent::Custom(0));
+    assert_eq!(items[0].agent, Agent(0));
     assert!(matches!(items[0].toggle, Toggle::Files(_)));
 }
 
@@ -42,12 +42,12 @@ fn array_plugins_can_be_disabled_deleted_and_restored() {
     assert_eq!((item.name.as_str(), item.state), ("foo", State::Enabled));
     assert!(matches!(item.toggle, Toggle::ConfigPlugin { .. }));
 
-    let msg = toggle::apply(item, &f.home, None).unwrap();
+    let msg = toggle::apply(item, &f.home, None, &builtin()).unwrap();
     assert_eq!(msg, None);
     assert!(fs::read_to_string(&config).unwrap().contains("-foo"));
     let items = generic::scan(&def(), &spec, &f.home, None, &mut vec![]);
-    toggle::apply(&items[0], &f.home, None).unwrap();
+    toggle::apply(&items[0], &f.home, None, &builtin()).unwrap();
     assert!(!fs::read_to_string(&config).unwrap().contains("-foo"));
-    toggle::delete(&items[0], &f.home, None, None).unwrap();
+    toggle::delete(&items[0], &f.home, None, None, &builtin()).unwrap();
     assert!(!fs::read_to_string(&config).unwrap().contains("foo"));
 }

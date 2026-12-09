@@ -3,7 +3,6 @@ mod parse;
 mod paths;
 
 use std::path::Path;
-use std::sync::{Arc, OnceLock, RwLock};
 
 use super::{AgentDef, PluginSpec};
 use crate::model::Agent;
@@ -13,13 +12,11 @@ pub struct Registry {
     pub warnings: Vec<String>,
 }
 
-static CURRENT: RwLock<Option<Arc<Registry>>> = RwLock::new(None);
-static DEFAULT: OnceLock<Arc<Registry>> = OnceLock::new();
-
+#[cfg(test)]
 pub fn builtin() -> Registry {
     let mut warnings = vec![];
-    let defs = parse::agents(include_str!("registry/builtin.json"), Path::new("builtin.json"), &mut warnings);
-    Registry { agents: defs, warnings }
+    let defs = builtin_defs(&mut warnings);
+    merge::apply(defs, warnings)
 }
 
 pub fn load(home: &Path, project: Option<&Path>) -> Registry {
@@ -30,7 +27,7 @@ pub fn load(home: &Path, project: Option<&Path>) -> Registry {
 
 pub(crate) fn load_from(global: Option<&Path>, project_config: Option<&Path>) -> Registry {
     let mut warnings = vec![];
-    let mut defs = parse::agents(include_str!("registry/builtin.json"), Path::new("builtin.json"), &mut warnings);
+    let mut defs = builtin_defs(&mut warnings);
     for path in global.into_iter().chain(project_config) {
         match std::fs::read_to_string(path) {
             Ok(text) => defs.extend(parse::agents(&text, path, &mut warnings)),
@@ -41,24 +38,15 @@ pub(crate) fn load_from(global: Option<&Path>, project_config: Option<&Path>) ->
     merge::apply(defs, warnings)
 }
 
-pub fn init(home: &Path, project: Option<&Path>) {
-    if let Ok(mut current) = CURRENT.write() {
-        *current = Some(Arc::new(load(home, project)));
-    }
-}
-
 #[cfg(test)]
 pub fn from_defs(defs: Vec<AgentDef>) -> Registry {
     merge::apply(defs, vec![])
 }
 
-pub fn current() -> Arc<Registry> {
-    CURRENT.read().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or_else(|| DEFAULT.get_or_init(|| Arc::new(builtin())).clone())
-}
-
 impl Registry {
     fn installed(mut self, home: &Path, project: Option<&Path>) -> Self {
         self.agents.retain(|def| is_installed(def, home, project));
+        merge::number(&mut self.agents);
         self
     }
 
@@ -80,10 +68,6 @@ impl Registry {
         self.agents.len()
     }
 
-    pub fn position(&self, agent: Agent) -> Option<usize> {
-        self.agents.iter().position(|d| d.agent == agent)
-    }
-
     pub fn def(&self, agent: Agent) -> Option<&AgentDef> {
         self.agents.iter().find(|d| d.agent == agent)
     }
@@ -93,7 +77,7 @@ impl Registry {
     }
 
     pub fn color(&self, agent: Agent) -> Option<&str> {
-        self.agents.iter().find(|d| d.agent == agent).map(|d| d.color.as_str())
+        self.agents.iter().find(|d| d.agent == agent).and_then(|d| d.color.as_deref())
     }
 
     pub fn scan_plugins(&self, def: &AgentDef, home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<crate::model::Item> {
@@ -105,6 +89,10 @@ impl Registry {
             None => vec![],
         }
     }
+}
+
+fn builtin_defs(warnings: &mut Vec<String>) -> Vec<AgentDef> {
+    parse::agents(include_str!("registry/builtin.json"), Path::new("builtin.json"), warnings)
 }
 
 fn is_installed(def: &AgentDef, home: &Path, project: Option<&Path>) -> bool {

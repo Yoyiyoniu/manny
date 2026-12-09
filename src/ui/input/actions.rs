@@ -5,7 +5,7 @@ use crate::toggle;
 impl App {
     pub(super) fn apply(&mut self, id: &str) {
         let Some(item) = self.resolve_item(id, Action::Toggle) else { return };
-        let (tone, msg) = match toggle::apply(&item, &self.home, self.project.as_deref()) {
+        let (tone, msg) = match toggle::apply(&item, &self.home, self.project.as_deref(), &self.registry) {
             Ok(Some(msg)) => (Tone::Warn, msg),
             Ok(None) => (Tone::Ok, format!("{} {}", if item.state == State::Disabled { "enabled" } else { "disabled" }, item.name)),
             Err(e) => (Tone::Err, e),
@@ -29,7 +29,7 @@ impl App {
 
     pub(super) fn delete(&mut self, id: &str) {
         let Some(item) = self.resolve_item(id, Action::Delete) else { return };
-        match toggle::delete(&item, &self.home, self.project.as_deref(), self.trash.as_deref()) {
+        match toggle::delete(&item, &self.home, self.project.as_deref(), self.trash.as_deref(), &self.registry) {
             Ok(()) => self.say(Tone::Ok, format!("deleted {}", item.name)),
             Err(e) => self.say(Tone::Err, e),
         }

@@ -11,9 +11,10 @@ use ratatui::DefaultTerminal;
 
 use super::input::DEFAULT_POINTER;
 use super::{App, TOAST_TICK, Tone};
+use crate::agents::Registry;
 
-pub fn run(home: PathBuf, project: Option<PathBuf>) -> io::Result<()> {
-    let mut app = App::new(home, project);
+pub fn run(home: PathBuf, project: Option<PathBuf>, registry: Registry) -> io::Result<()> {
+    let mut app = App::new(home, project, registry);
     // Solo aquí se lee el entorno: los tests nunca deben tocar la papelera real.
     #[cfg(all(unix, not(target_os = "macos")))]
     if let Some(data) = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|p| p.is_absolute()) {

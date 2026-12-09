@@ -21,7 +21,7 @@ fn clicking_a_tab_switches_to_it() {
     draw(&a);
     let agents = a.panels.get()[0];
     mouse(&mut a, MouseEventKind::Down(MouseButton::Left), agents.x + 2, agents.y + 4);
-    assert_eq!((a.agent(), a.focus), (Some(Agent::Cursor), Focus::Agents));
+    assert_eq!((a.agent(), a.focus), (Some(agent("cursor")), Focus::Agents));
 }
 
 #[test]

@@ -13,7 +13,7 @@ use super::super::theme::{
 };
 use super::super::{App, Focus, Group, Mark, Row};
 use super::state_marker;
-use crate::model::{Agent, Item, Kind, Scope, State};
+use crate::model::{Item, Kind, Scope, State};
 
 impl App {
     /// Clave en la columna izquierda y el valor ajustado con sangría colgante.
@@ -43,7 +43,7 @@ impl App {
         if let Some(v) = &it.version {
             self.kv(&mut out, "version", v, TEXT, w);
         }
-        self.kv(&mut out, "agent", &it.agent.label(), Style::new().fg(agent_color(it.agent)), w);
+        self.kv(&mut out, "agent", &self.registry.label(it.agent), Style::new().fg(agent_color(&self.registry, it.agent)), w);
         self.kv(&mut out, "type", it.kind.label(), TEXT, w);
         self.kv(&mut out, "scope", it.scope.label(), TEXT, w);
         let state = match it.state {
@@ -168,16 +168,15 @@ impl App {
         for (i, &m) in members.iter().enumerate() {
             let it = &self.items[m];
             let selected = i == sel;
-            let (marker, marker_style) = state_marker(it.state, it.agent);
-            let bar = if selected { Span::styled("▌", Style::new().fg(agent_color(it.agent))) } else { Span::raw(" ") };
+            let color = agent_color(&self.registry, it.agent);
+            let (marker, marker_style) = state_marker(it.state, color);
+            let bar = if selected { Span::styled("▌", Style::new().fg(color)) } else { Span::raw(" ") };
+            let name_modifier = if selected { Modifier::BOLD } else { Modifier::empty() };
             let mut line = vec![
                 Span::raw(" "),
                 bar,
                 Span::styled(marker, marker_style),
-                Span::styled(
-                    format!(" {:<11}", it.agent.label()),
-                    Style::new().fg(agent_color(it.agent)).add_modifier(if selected { Modifier::BOLD } else { Modifier::empty() }),
-                ),
+                Span::styled(format!(" {:<11}", self.registry.label(it.agent)), Style::new().fg(color).add_modifier(name_modifier)),
             ];
             if let Some(v) = &it.via {
                 line.push(Span::styled(format!(" {v:<10}"), MUTED));
@@ -188,12 +187,12 @@ impl App {
             }
         }
         if self.agent().is_none() {
-            for agent in Agent::all() {
+            for agent in self.registry.agents.iter().map(|d| d.agent) {
                 if !g.members.iter().any(|&m| self.items[m].agent == agent) {
                     out.push(Line::from(vec![
                         Span::raw("  "),
                         Span::styled("–", DIMMED),
-                        Span::styled(format!(" {}  not installed", agent.label()), Style::new().fg(FG_FAINT)),
+                        Span::styled(format!(" {}  not installed", self.registry.label(agent)), Style::new().fg(FG_FAINT)),
                     ]));
                 }
             }

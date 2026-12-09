@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub(crate) use crate::agents::builtin;
 use crate::model::{Agent, Item};
 
 pub struct Fx {
@@ -48,6 +49,10 @@ pub fn fx() -> Fx {
     fs::create_dir_all(&home).unwrap();
     fs::create_dir_all(&proj).unwrap();
     Fx { _t: t, home, proj }
+}
+
+pub fn agent(id: &str) -> Agent {
+    builtin().agents.iter().find(|d| d.id == id).map(|d| d.agent).unwrap_or_else(|| panic!("unknown agent {id}"))
 }
 
 pub fn find<'a>(items: &'a [Item], agent: Agent, name: &str) -> &'a Item {

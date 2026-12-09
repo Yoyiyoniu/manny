@@ -1,20 +1,20 @@
 use super::*;
-use crate::model::Agent;
+use crate::fixtures::agent;
 
 #[test]
 fn builtin_defs_are_complete_and_unique() {
     let registry = builtin();
-    assert_eq!(registry.agents.len(), 9);
+    assert_eq!(registry.agents.len(), 3);
     let ids: Vec<&str> = registry.agents.iter().map(|d| d.id.as_str()).collect();
     let mut sorted = ids.clone();
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(ids.len(), sorted.len());
-    for id in ["claude", "opencode", "cursor", "gemini", "copilot", "windsurf", "cline", "roo", "kiro"] {
+    for id in ["claude", "opencode", "cursor"] {
         assert!(ids.contains(&id), "{id}");
     }
-    assert_eq!(registry.label(Agent::Gemini), "Gemini CLI");
-    assert!(registry.color(Agent::Cursor).is_some_and(|c| c == "#ffffff"));
+    assert_eq!(registry.label(agent("opencode")), "OpenCode");
+    assert!(registry.color(agent("cursor")).is_some_and(|c| c == "#ffffff"));
 }
 
 #[test]

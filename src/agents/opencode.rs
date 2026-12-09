@@ -3,7 +3,7 @@ use std::path::Path;
 use jsonc_parser::JsonValue;
 
 use super::AgentDef;
-use crate::model::{Agent, Item, Scope, State, Toggle};
+use crate::model::{Item, Scope, State, Toggle};
 use crate::scan::{plugin_item, with_json};
 
 pub(crate) fn opencode_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>, def: &AgentDef) -> Vec<Item> {
@@ -38,7 +38,7 @@ pub(crate) fn opencode_plugins(home: &Path, project: Option<&Path>, warnings: &m
             let st = if on { State::Enabled } else { State::Disabled };
             let toggle = Toggle::ConfigPlugin { config: config.clone(), key: "plugins".into(), id: id.clone() };
             let mut item =
-                plugin_item(Agent::OpenCode, scope, format!("OpenCode:Plugin:{}#{id}", config.display()), id, config.clone(), st, toggle);
+                plugin_item(def.agent, scope, format!("{}:Plugin:{}#{id}", def.id, config.display()), id, config.clone(), st, toggle);
             item.source.push(("config", config.display().to_string()));
             items.push(item);
         }

@@ -4,7 +4,7 @@ use super::*;
 fn starts_on_all_with_tabs_groups_and_markers() {
     let f = fx();
     skill(&f.home.join(".claude/skills"), "tdd");
-    let a = App::new(f.home.clone(), Some(f.home.join("proj")));
+    let a = App::new(f.home.clone(), Some(f.home.join("proj")), builtin());
     let s = screen(&a);
     for want in ["All  1 ", "Claude Code", "OpenCode", "Cursor", "▾ Skills  1 ", "● tdd [G]", "▸ Plugins  0 ", " Space ", "manage"] {
         assert!(s.contains(want), "falta {want:?} en\n{s}");
@@ -17,14 +17,14 @@ fn starts_on_all_with_tabs_groups_and_markers() {
 #[test]
 fn no_project_is_shown() {
     let f = fx();
-    assert!(screen(&App::new(f.home.clone(), None)).contains("manny / no project"));
+    assert!(screen(&App::new(f.home.clone(), None, builtin())).contains("manny / no project"));
 }
 
 #[test]
 fn breadcrumb_and_tab_counters_without_search() {
     let f = fx();
     skill(&f.home.join(".claude/skills"), "tdd");
-    let s = screen(&App::new(f.home.clone(), Some(f.home.join("proj"))));
+    let s = screen(&App::new(f.home.clone(), Some(f.home.join("proj")), builtin()));
     assert!(s.contains("manny / ~/proj"), "{s}");
     // tdd también es visible en OpenCode y Cursor (via .claude).
     for want in ["Claude Code  1 ", "OpenCode  1 ", "Cursor  1 "] {

@@ -95,7 +95,7 @@ impl App {
     }
 
     pub(super) fn tab_counts(&self) -> Vec<(Option<Agent>, usize)> {
-        let n = crate::agents::current().len();
+        let n = self.registry.len();
         let mut counts = vec![0usize; n + 1];
         for g in &self.groups {
             let mut agents = vec![false; n];
@@ -122,6 +122,6 @@ impl App {
                 *slot += 1;
             }
         }
-        tab_agents().zip(counts).collect()
+        tab_agents(&self.registry).zip(counts).collect()
     }
 }

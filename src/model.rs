@@ -1,18 +1,7 @@
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
-pub enum Agent {
-    Claude,
-    OpenCode,
-    Cursor,
-    Gemini,
-    Copilot,
-    Windsurf,
-    Cline,
-    Roo,
-    Kiro,
-    Custom(u16),
-}
+pub struct Agent(pub u16);
 
 /// El orden de las variantes es el orden de los grupos en la lista.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, PartialOrd, Ord)]
@@ -83,35 +72,8 @@ pub struct Item {
 }
 
 impl Agent {
-    pub fn all() -> Vec<Agent> {
-        crate::agents::current().agents.iter().map(|d| d.agent).collect()
-    }
-
     pub fn index(self) -> usize {
-        let registry = crate::agents::current();
-        registry.position(self).unwrap_or_else(|| match self {
-            Agent::Custom(i) => registry.len() + i as usize,
-            _ => self.builtin_index(),
-        })
-    }
-
-    pub fn label(self) -> String {
-        crate::agents::current().label(self)
-    }
-
-    fn builtin_index(self) -> usize {
-        match self {
-            Agent::Claude => 0,
-            Agent::OpenCode => 1,
-            Agent::Cursor => 2,
-            Agent::Gemini => 3,
-            Agent::Copilot => 4,
-            Agent::Windsurf => 5,
-            Agent::Cline => 6,
-            Agent::Roo => 7,
-            Agent::Kiro => 8,
-            Agent::Custom(i) => 9 + i as usize,
-        }
+        self.0 as usize
     }
 }
 

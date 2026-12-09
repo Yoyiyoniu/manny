@@ -99,7 +99,7 @@ pub(crate) fn children(dir: &Path, parent: &Item, warnings: &mut Vec<String>) ->
             }
         }
     }
-    sort(&mut out, &crate::agents::current());
+    sort(&mut out);
     out
 }
 

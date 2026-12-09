@@ -13,12 +13,12 @@ pub(super) fn apply(defs: Vec<crate::agents::AgentDef>, warnings: Vec<String>) -
             None => agents.push(def),
         }
     }
-    let mut custom = 0u16;
-    for def in &mut agents {
-        if matches!(def.agent, Agent::Custom(_)) {
-            def.agent = Agent::Custom(custom);
-            custom += 1;
-        }
-    }
+    number(&mut agents);
     Registry { agents, warnings }
+}
+
+pub(super) fn number(agents: &mut [crate::agents::AgentDef]) {
+    for (i, def) in agents.iter_mut().enumerate() {
+        def.agent = Agent(i as u16);
+    }
 }

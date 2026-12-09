@@ -5,21 +5,6 @@ use jsonc_parser::{JsonValue, ParseOptions, parse_to_value};
 use super::super::{AgentDef, FolderLayout, Location, PluginSpec};
 use crate::model::{Agent, Kind};
 
-fn agent_for(id: &str) -> Agent {
-    match id {
-        "claude" => Agent::Claude,
-        "opencode" => Agent::OpenCode,
-        "cursor" => Agent::Cursor,
-        "gemini" => Agent::Gemini,
-        "copilot" => Agent::Copilot,
-        "windsurf" => Agent::Windsurf,
-        "cline" => Agent::Cline,
-        "roo" => Agent::Roo,
-        "kiro" => Agent::Kiro,
-        _ => Agent::Custom(0),
-    }
-}
-
 fn kind(s: &str) -> Option<Kind> {
     match s {
         "skill" => Some(Kind::Skill),
@@ -128,10 +113,10 @@ pub(super) fn agents(text: &str, path: &Path, warnings: &mut Vec<String>) -> Vec
         if boolean(e, "disabled") {
             let label = field(e, "label").unwrap_or_else(|| id.clone());
             out.push(AgentDef {
-                agent: agent_for(&id),
+                agent: Agent(0),
                 id,
                 label,
-                color: "#ffffff".into(),
+                color: None,
                 global_base: String::new(),
                 project_base: String::new(),
                 locations: vec![],
@@ -156,10 +141,10 @@ pub(super) fn agents(text: &str, path: &Path, warnings: &mut Vec<String>) -> Vec
         };
         let label = field(e, "label").filter(|s| !s.is_empty()).unwrap_or_else(|| id.clone());
         out.push(AgentDef {
-            agent: agent_for(&id),
+            agent: Agent(0),
             id,
             label,
-            color: field(e, "color").unwrap_or_else(|| "#ffffff".into()),
+            color: field(e, "color"),
             global_base,
             project_base,
             locations: locations(e, path, warnings),

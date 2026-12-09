@@ -43,6 +43,6 @@ fn trashed(f: &Fx) -> Vec<String> {
 }
 
 fn del(f: &Fx, agent: Agent, name: &str) -> Result<(), String> {
-    let items = scan(&f.home, Some(&f.proj)).items;
-    delete(find(&items, agent, name), &f.home, Some(&f.proj), crate::trash::default_dir(&f.home).as_deref())
+    let items = scan(&f.home, Some(&f.proj), &builtin()).items;
+    delete(find(&items, agent, name), &f.home, Some(&f.proj), crate::trash::default_dir(&f.home).as_deref(), &builtin())
 }

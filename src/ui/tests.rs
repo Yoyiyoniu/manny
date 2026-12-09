@@ -72,7 +72,7 @@ fn screen_sized(app: &App, w: u16, h: u16) -> String {
 }
 
 fn app(f: &Fx) -> App {
-    App::new(f.home.clone(), Some(f.proj.clone()))
+    App::new(f.home.clone(), Some(f.proj.clone()), builtin())
 }
 
 /// Selecciona la primera fila cuyo elemento se llama `name`.

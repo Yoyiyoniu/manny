@@ -12,6 +12,7 @@ use super::super::theme::{
 use super::super::{Action, App, Selection, TOAST_TIME};
 use super::state_marker;
 use crate::agents::CURSOR_CACHE_NOTE;
+use crate::agents::installed_plugins;
 use crate::model::{State, Toggle};
 
 const TOAST_H: u16 = 4;
@@ -91,7 +92,7 @@ impl App {
         };
         let title = Style::new().fg(if delete { RED } else { FG }).add_modifier(Modifier::BOLD);
         let mut lines = vec![Line::styled(format!("{verb} {}?", it.name), title), Line::default()];
-        let installed = self.home.join(".claude/plugins/installed_plugins.json");
+        let installed = self.registry.def(it.agent).map(|def| installed_plugins(&self.home, def)).unwrap_or_default();
         let (label, paths): (&str, Vec<&PathBuf>) = match (&it.toggle, delete) {
             (Toggle::Files(m), true) => ("moves to the system trash", m.iter().collect()),
             (Toggle::None(_), true) => ("moves to the system trash", vec![&it.path]),
@@ -110,11 +111,14 @@ impl App {
                 lines.push(Line::default());
                 lines.push(Line::styled("affects", MUTED));
                 for a in affected {
-                    let (marker, marker_style) = state_marker(a.state, a.agent);
+                    let (marker, marker_style) = state_marker(a.state, agent_color(&self.registry, a.agent));
                     let mut spans = vec![
                         Span::raw("  "),
                         Span::styled(marker, marker_style),
-                        Span::styled(format!(" {:<11}", a.agent.label()), Style::new().fg(agent_color(a.agent))),
+                        Span::styled(
+                            format!(" {:<11}", self.registry.label(a.agent)),
+                            Style::new().fg(agent_color(&self.registry, a.agent)),
+                        ),
                     ];
                     if let Some(v) = &a.via {
                         spans.push(Span::styled(format!(" {v}"), MUTED));

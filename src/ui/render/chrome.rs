@@ -51,15 +51,15 @@ impl App {
         let rows: Vec<ListItem> = counts
             .iter()
             .map(|&(agent, n)| {
-                let label = agent.map_or_else(|| "All".into(), Agent::label);
+                let label = agent.map_or_else(|| "All".into(), |a| self.registry.label(a));
                 let style = match agent {
-                    Some(a) => Style::new().fg(agent_color(a)).add_modifier(Modifier::BOLD),
+                    Some(a) => Style::new().fg(agent_color(&self.registry, a)).add_modifier(Modifier::BOLD),
                     None => BOLD,
                 };
                 ListItem::new(Line::from(vec![Span::styled(label, style), Span::raw(" "), counter(n)]))
             })
             .collect();
-        let bar_color = self.agent().map_or(ACCENT, agent_color);
+        let bar_color = self.agent().map_or(ACCENT, |a| agent_color(&self.registry, a));
         let bar_style = Style::new().fg(bar_color);
         let bar = Span::styled("▌", if focused { bar_style } else { bar_style.add_modifier(Modifier::DIM) });
         let list = List::new(rows)

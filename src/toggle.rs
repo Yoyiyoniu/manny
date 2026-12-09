@@ -1,18 +1,14 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::agents::claude_plugin_state;
+use crate::agents::{Registry, claude_plugin_state, installed_plugins};
 use crate::config;
 use crate::model::{Item, Scope, State, Toggle, tilde};
 use crate::scan::PARK;
 use crate::trash;
 
 /// Todas las bases con carpeta `.disabled/`, globales y de proyecto.
-pub fn bases(home: &Path, project: Option<&Path>) -> Vec<PathBuf> {
-    bases_with(home, project, &crate::agents::current())
-}
-
-pub(crate) fn bases_with(home: &Path, project: Option<&Path>, registry: &crate::agents::Registry) -> Vec<PathBuf> {
+pub fn bases(home: &Path, project: Option<&Path>, registry: &Registry) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = registry.base_dirs(Scope::Global).into_iter().map(|b| home.join(b)).collect();
     if let Some(p) = project {
         v.extend(registry.base_dirs(Scope::Project).into_iter().map(|b| p.join(b)));
@@ -34,7 +30,7 @@ pub fn unpark(path: &Path, bases: &[PathBuf]) -> Option<PathBuf> {
 }
 
 /// Elimina `item`: sus archivos van a la papelera (todo o nada) y los plugins por config salen de su config.
-pub fn delete(item: &Item, home: &Path, project: Option<&Path>, trash_dir: Option<&Path>) -> Result<(), String> {
+pub fn delete(item: &Item, home: &Path, project: Option<&Path>, trash_dir: Option<&Path>, registry: &Registry) -> Result<(), String> {
     match &item.toggle {
         Toggle::Files(members) => trash_all(members, trash_dir),
         // Un symlink roto no es grupo: solo se manda el link, no lo que apuntaba.
@@ -42,27 +38,27 @@ pub fn delete(item: &Item, home: &Path, project: Option<&Path>, trash_dir: Optio
         Toggle::None(reason) => Err(reason.clone()),
         Toggle::ClaudePlugin { settings, key, scope } => {
             // Primero el settings (el que más fácil está roto a mano): si falla, no queda nada a medias.
+            let def = registry.def(item.agent).ok_or_else(|| format!("unknown agent: {:?}", item.agent))?;
             config::remove_enabled_plugin(settings, key)?;
-            config::remove_installed_plugin(&home.join(".claude/plugins/installed_plugins.json"), key, scope, project)
+            config::remove_installed_plugin(&installed_plugins(home, def), key, scope, project)
         }
         Toggle::ConfigPlugin { config: file, key, id } => config::remove_plugin_entries(file, key, id),
     }
 }
 
 /// Activa o desactiva `item`. `Ok(Some(msg))` = hecho, con un aviso para la barra.
-pub fn apply(item: &Item, home: &Path, project: Option<&Path>) -> Result<Option<String>, String> {
+pub fn apply(item: &Item, home: &Path, project: Option<&Path>, registry: &Registry) -> Result<Option<String>, String> {
     let enable = item.state == State::Disabled;
     match &item.toggle {
         Toggle::None(reason) => Err(reason.clone()),
         Toggle::Files(members) => {
-            let b = bases(home, project);
+            let b = bases(home, project, registry);
             let pairs: Vec<(PathBuf, PathBuf)> =
                 members.iter().filter_map(|m| Some((m.clone(), if enable { unpark(m, &b) } else { park(m, &b) }?))).collect();
             move_all(&pairs, home).map(|()| None)
         }
         Toggle::ClaudePlugin { settings, key, .. } => {
             config::set_enabled_plugin(settings, key, enable)?;
-            let registry = crate::agents::current();
             let def = registry.def(item.agent).ok_or_else(|| format!("unknown agent: {:?}", item.agent))?;
             let (now, winner) = claude_plugin_state(home, project, key, def);
             let by = winner.map(|w| tilde(&w, home)).unwrap_or_default();

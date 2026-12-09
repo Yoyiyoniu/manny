@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use ratatui::layout::{Position, Rect};
 
+use crate::agents::Registry;
 use crate::model::{Agent, Item, Kind};
 
 const TOAST_TIME: Duration = Duration::from_secs(2);
@@ -115,6 +116,7 @@ fn group_items(items: &[Item]) -> Vec<Group> {
 
 pub struct App {
     home: PathBuf,
+    registry: Registry,
     project: Option<PathBuf>,
     items: Vec<Item>,
     groups: Vec<Group>,
@@ -168,9 +170,8 @@ impl Sort {
     }
 }
 
-fn tab_agents() -> impl Iterator<Item = Option<Agent>> {
-    let tabs: Vec<Option<Agent>> = [None].into_iter().chain(crate::agents::current().agents.iter().map(|d| Some(d.agent))).collect();
-    tabs.into_iter()
+fn tab_agents(registry: &Registry) -> impl Iterator<Item = Option<Agent>> + '_ {
+    [None].into_iter().chain(registry.agents.iter().map(|d| Some(d.agent)))
 }
 
 fn base64(bytes: &[u8]) -> String {

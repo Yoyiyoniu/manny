@@ -86,7 +86,7 @@ impl App {
     fn agent_row_at(&self, at: Position) -> Option<usize> {
         let agents = self.panels.get()[0];
         let tab = at.y.checked_sub(agents.y + 1)? as usize;
-        (agents.contains(at) && tab < tab_agents().count()).then_some(tab)
+        (agents.contains(at) && tab < tab_agents(&self.registry).count()).then_some(tab)
     }
 
     fn list_row_at(&self, at: Position) -> Option<usize> {

@@ -1,6 +1,7 @@
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::Span;
 
+use crate::agents::Registry;
 use crate::model::Agent;
 
 // Paleta GitHub Dark (Primer). Las superficies son neutras; el color va en estado y foco.
@@ -19,8 +20,8 @@ pub(super) const RED_BG: Color = Color::Rgb(218, 54, 51); // #da3633
 pub(super) const YELLOW: Color = Color::Rgb(210, 153, 34); // #d29922
 pub(super) const WHITE: Color = Color::Rgb(255, 255, 255);
 
-pub(super) fn agent_color(agent: Agent) -> Color {
-    crate::agents::current().color(agent).and_then(hex_color).unwrap_or(WHITE)
+pub(super) fn agent_color(registry: &Registry, agent: Agent) -> Color {
+    registry.color(agent).and_then(hex_color).unwrap_or(WHITE)
 }
 
 fn hex_color(text: &str) -> Option<Color> {

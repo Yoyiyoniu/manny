@@ -7,16 +7,18 @@ use ratatui::layout::Rect;
 
 use super::input::DEFAULT_POINTER;
 use super::{App, Focus, Mode, Row, Sort, TOAST_TIME, Tone, group_items, tab_agents};
+use crate::agents::Registry;
 use crate::model::{Agent, Item, Kind, Toggle, tilde};
 use crate::scan::scan;
 
 impl App {
-    pub fn new(home: PathBuf, project: Option<PathBuf>) -> App {
-        let collapsed = tab_agents().flat_map(|a| [Kind::Plugin, Kind::Agent, Kind::Command].map(|k| (a, k))).collect();
+    pub fn new(home: PathBuf, project: Option<PathBuf>, registry: Registry) -> App {
+        let collapsed = tab_agents(&registry).flat_map(|a| [Kind::Plugin, Kind::Agent, Kind::Command].map(|k| (a, k))).collect();
         let trash = crate::trash::default_dir(&home);
         let mut app = App {
             trash,
             home,
+            registry,
             project,
             items: vec![],
             groups: vec![],
@@ -55,7 +57,7 @@ impl App {
     /// Reescanea y conserva la selección por identidad; si el elemento ya no está, la misma posición.
     pub(super) fn reload(&mut self) {
         let keep = self.selected_id();
-        let s = scan(&self.home, self.project.as_deref());
+        let s = scan(&self.home, self.project.as_deref(), &self.registry);
         self.items = s.items;
         self.groups = group_items(&self.items);
         self.warning = match s.warnings.as_slice() {
@@ -73,7 +75,7 @@ impl App {
     }
 
     pub(super) fn agent(&self) -> Option<Agent> {
-        self.tab.checked_sub(1).and_then(|i| crate::agents::current().agents.get(i).map(|d| d.agent))
+        self.tab.checked_sub(1).and_then(|i| self.registry.agents.get(i).map(|d| d.agent))
     }
 
     pub(super) fn in_tab(&self, item: &Item) -> bool {

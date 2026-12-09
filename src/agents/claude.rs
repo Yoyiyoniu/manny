@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use jsonc_parser::JsonValue;
 
 use super::AgentDef;
-use crate::model::{Agent, Item, Scope, State, Toggle};
+use crate::model::{Item, Scope, State, Toggle};
 use crate::scan::{children, plugin_item, read_manifest, same_path, str_field, with_json};
 
 /// Settings de Claude Code por scope de instalación de un plugin.
@@ -32,8 +32,12 @@ pub fn claude_plugin_state(home: &Path, project: Option<&Path>, key: &str, def: 
     (false, None)
 }
 
+pub fn installed_plugins(home: &Path, def: &AgentDef) -> PathBuf {
+    home.join(&def.global_base).join("plugins/installed_plugins.json")
+}
+
 pub(crate) fn claude_plugins(home: &Path, project: Option<&Path>, warnings: &mut Vec<String>, def: &AgentDef) -> Vec<Item> {
-    let file = home.join(&def.global_base).join("plugins/installed_plugins.json");
+    let file = installed_plugins(home, def);
     // (clave, scope, projectPath, installPath, version)
     let entries = with_json(&file, warnings, |v| {
         let mut out = vec![];
@@ -62,7 +66,7 @@ pub(crate) fn claude_plugins(home: &Path, project: Option<&Path>, warnings: &mut
         let state = if on { State::Enabled } else { State::Disabled };
         let toggle = Toggle::ClaudePlugin { settings, key: key.clone(), scope: scope_str.clone() };
         let mut item =
-            plugin_item(Agent::Claude, scope, format!("Claude:Plugin:{key}:{scope_str}"), key.clone(), install.clone(), state, toggle);
+            plugin_item(def.agent, scope, format!("{}:Plugin:{key}:{scope_str}", def.id), key.clone(), install.clone(), state, toggle);
         item.version = version.clone();
         let marketplace = key.split_once('@').map(|(_, m)| m.to_string()).unwrap_or_default();
         item.source.push(("marketplace", marketplace));

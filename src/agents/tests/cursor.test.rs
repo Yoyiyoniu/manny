@@ -11,13 +11,13 @@ fn cursor_plugins_from_cache_and_local() {
     skill(&new.join("skills"), "figma-use");
     write(&f.home.join(".cursor/plugins/local/123-abc/plugin.json"), r#"{"name": "my-local"}"#);
     fs::create_dir_all(f.home.join(".cursor/plugins/local/no-manifest")).unwrap();
-    let items = scan(&f.home, None).items;
-    let fig = find(&items, Agent::Cursor, "figma");
+    let items = scan(&f.home, None, &builtin()).items;
+    let fig = find(&items, agent("cursor"), "figma");
     assert!(fig.source.contains(&("origin", "cache".into())));
     assert_eq!(fig.description.as_deref(), Some("Figma tools"));
     assert_eq!(fig.toggle, Toggle::Files(vec![f.home.join(".cursor/plugins/cache/cursor-public/figma")]));
     let kids: Vec<_> = fig.children.iter().map(|c| c.name.as_str()).collect();
     assert_eq!(kids, ["figma-use"], "hijos de la versión más reciente");
-    assert!(find(&items, Agent::Cursor, "my-local").source.contains(&("origin", "local".into())));
-    find(&items, Agent::Cursor, "no-manifest");
+    assert!(find(&items, agent("cursor"), "my-local").source.contains(&("origin", "local".into())));
+    find(&items, agent("cursor"), "no-manifest");
 }

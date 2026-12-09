@@ -6,12 +6,12 @@ mod viewer;
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Margin};
-use ratatui::style::Style;
+use ratatui::style::{Color, Style};
 use ratatui::widgets::{Block, BorderType};
 
-use super::theme::{ACCENT, BORDER, CANVAS, DIMMED, FG, RED, agent_color};
+use super::theme::{ACCENT, BORDER, CANVAS, DIMMED, FG, RED};
 use super::{App, Mode};
-use crate::model::{Agent, Scope, State};
+use crate::model::{Scope, State};
 
 impl App {
     pub fn render(&self, f: &mut Frame) {
@@ -53,9 +53,9 @@ impl App {
     }
 }
 
-fn state_marker(state: State, agent: Agent) -> (&'static str, Style) {
+fn state_marker(state: State, color: Color) -> (&'static str, Style) {
     match state {
-        State::Enabled => ("●", Style::new().fg(agent_color(agent))),
+        State::Enabled => ("●", Style::new().fg(color)),
         State::Disabled => ("○", DIMMED),
         State::Broken => ("✗", Style::new().fg(RED)),
     }

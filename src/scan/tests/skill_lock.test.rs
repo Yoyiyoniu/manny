@@ -9,8 +9,8 @@ fn skill_lock_source_is_attached() {
         &f.home.join(".agents/.skill-lock.json"),
         r#"{"skills": {"remotion": {"source": "remotion-dev/skills", "sourceUrl": "https://github.com/remotion-dev/skills.git"}}}"#,
     );
-    let items = scan(&f.home, None).items;
-    let r = find(&items, Agent::Claude, "remotion");
+    let items = scan(&f.home, None, &builtin()).items;
+    let r = find(&items, agent("claude"), "remotion");
     assert!(r.source.contains(&("source", "remotion-dev/skills".into())));
     assert!(r.source.contains(&("sourceUrl", "https://github.com/remotion-dev/skills.git".into())));
 }

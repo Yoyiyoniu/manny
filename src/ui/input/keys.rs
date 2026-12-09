@@ -22,7 +22,7 @@ impl App {
             KeyCode::Up => self.move_to(self.selected.saturating_sub(1)),
             KeyCode::Down => self.move_to((self.selected + 1).min(rows.len().saturating_sub(1))),
             KeyCode::Tab => self.switch_tab(1),
-            KeyCode::BackTab => self.switch_tab(tab_agents().count() - 1),
+            KeyCode::BackTab => self.switch_tab(tab_agents(&self.registry).count() - 1),
             KeyCode::Right if matches!(row, Some(Row::Group(_) | Row::Item(_) | Row::Child(..))) => self.focus = Focus::Detail,
             KeyCode::Left => self.focus = if detail { Focus::List } else { Focus::Agents },
             KeyCode::Enter if detail => self.enter_detail(),
@@ -102,7 +102,7 @@ impl App {
     }
 
     fn switch_tab(&mut self, step: usize) {
-        self.set_tab((self.tab + step) % tab_agents().count());
+        self.set_tab((self.tab + step) % tab_agents(&self.registry).count());
     }
 
     pub(super) fn set_tab(&mut self, tab: usize) {
@@ -114,7 +114,7 @@ impl App {
     }
 
     pub(super) fn move_agent(&mut self, down: bool) {
-        let last = tab_agents().count() - 1;
+        let last = tab_agents(&self.registry).count() - 1;
         self.set_tab(if down { (self.tab + 1).min(last) } else { self.tab.saturating_sub(1) });
     }
 

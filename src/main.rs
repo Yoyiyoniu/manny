@@ -76,11 +76,11 @@ fn run(project_flag: Option<PathBuf>) -> Result<(), String> {
     let cwd = std::env::current_dir().and_then(|d| d.canonicalize()).map_err(|e| e.to_string())?;
     let flag = project_flag.map(|p| p.canonicalize().unwrap_or(p));
     let project = project_root(&cwd, flag.as_deref(), &home)?;
-    agents::init(&home, project.as_deref());
+    let registry = agents::load(&home, project.as_deref());
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
         return Err("manny requires an interactive terminal".into());
     }
-    ui::run(home, project).map_err(|e| e.to_string())
+    ui::run(home, project, registry).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

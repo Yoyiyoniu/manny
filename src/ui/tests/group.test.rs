@@ -33,7 +33,7 @@ fn mixed_group_is_marked_half() {
     skill(&f.home.join(".claude/skills"), "dup");
     skill(&f.home.join(".agents/skills"), "dup");
     let mut a = app(&f);
-    select_member(&mut a, "dup", Agent::Claude);
+    select_member(&mut a, "dup", agent("claude"));
     press(&mut a, KeyCode::Right);
     press(&mut a, KeyCode::Char(' '));
     press(&mut a, KeyCode::Enter);
@@ -57,10 +57,10 @@ fn detail_selection_bar_matches_the_agent_color() {
         b[(at.0, at.1)].fg
     };
     let claude = bar(&a);
-    assert_eq!(claude, crate::ui::theme::agent_color(Agent::Claude));
+    assert_eq!(claude, crate::ui::theme::agent_color(&builtin(), agent("claude")));
     press(&mut a, KeyCode::Down);
     let opencode = bar(&a);
-    assert_eq!(opencode, crate::ui::theme::agent_color(Agent::OpenCode));
+    assert_eq!(opencode, crate::ui::theme::agent_color(&builtin(), agent("opencode")));
     assert_ne!(claude, opencode);
 }
 
@@ -83,7 +83,7 @@ fn enabled_dot_uses_the_agent_color() {
         .unwrap();
     let b = draw(&a);
     assert_eq!(b[(x - 2, y)].symbol(), "●");
-    assert_eq!(b[(x - 2, y)].fg, crate::ui::theme::agent_color(Agent::Claude));
+    assert_eq!(b[(x - 2, y)].fg, crate::ui::theme::agent_color(&builtin(), agent("claude")));
 }
 
 #[test]
@@ -95,7 +95,7 @@ fn detail_lists_enabled_locations_first() {
     select(&mut a, "dup");
     let Row::Group(g) = a.rows()[a.selected] else { panic!() };
     let members = a.members(&a.groups[g]);
-    a.detail_sel = members.iter().position(|&m| a.items[m].agent == Agent::Claude).unwrap();
+    a.detail_sel = members.iter().position(|&m| a.items[m].agent == agent("claude")).unwrap();
     press(&mut a, KeyCode::Right);
     press(&mut a, KeyCode::Char(' '));
     press(&mut a, KeyCode::Enter);
@@ -124,7 +124,7 @@ fn affected_lists_the_agents_sharing_the_path() {
     let Row::Group(g) = a.rows()[a.selected] else { panic!() };
     let item = a.items[a.members(&a.groups[g])[0]].clone();
     let affected: Vec<Agent> = a.affected(&item).iter().map(|i| i.agent).collect();
-    for agent in Agent::all() {
+    for agent in a.registry.agents.iter().map(|d| d.agent) {
         assert!(affected.contains(&agent), "falta {agent:?}");
     }
 }
@@ -146,7 +146,7 @@ fn toggling_one_location_leaves_the_other_copy() {
     skill(&f.home.join(".claude/skills"), "dup");
     skill(&f.home.join(".agents/skills"), "dup");
     let mut a = app(&f);
-    select_member(&mut a, "dup", Agent::Claude);
+    select_member(&mut a, "dup", agent("claude"));
     press(&mut a, KeyCode::Right);
     press(&mut a, KeyCode::Char(' '));
     press(&mut a, KeyCode::Enter);
@@ -163,5 +163,5 @@ fn agent_tab_lists_only_that_agents_locations() {
     select(&mut a, "tdd");
     let members = a.members(&a.groups[selected_group(&a)]);
     assert_eq!(members.len(), 1);
-    assert!(members.iter().all(|&m| a.items[m].agent == Agent::Cursor));
+    assert!(members.iter().all(|&m| a.items[m].agent == agent("cursor")));
 }

@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 
 use jsonc_parser::JsonValue;
 
-use crate::agents::{Registry, current};
+use crate::agents::Registry;
 use crate::model::{Item, Kind, Scope, State};
-use crate::toggle::bases_with;
+use crate::toggle::bases;
 use files::{entries_of, file_item};
 use merge::{link_groups, merge, merge_key, sort};
 
@@ -26,13 +26,9 @@ pub fn roots(home: &Path, project: Option<&Path>) -> Vec<(Scope, PathBuf)> {
     [(Scope::Global, home.to_path_buf())].into_iter().chain(project.map(|p| (Scope::Project, p.to_path_buf()))).collect()
 }
 
-pub fn scan(home: &Path, project: Option<&Path>) -> Scan {
-    scan_with(home, project, &current())
-}
-
-pub fn scan_with(home: &Path, project: Option<&Path>, registry: &Registry) -> Scan {
+pub fn scan(home: &Path, project: Option<&Path>, registry: &Registry) -> Scan {
     let mut warnings = registry.warnings.clone();
-    let bases = bases_with(home, project, registry);
+    let bases = bases(home, project, registry);
     // (clave de fusión, item) por agente
     let mut found: Vec<(PathBuf, Item)> = vec![];
     for def in &registry.agents {
@@ -60,7 +56,7 @@ pub fn scan_with(home: &Path, project: Option<&Path>, registry: &Registry) -> Sc
         items.extend(registry.scan_plugins(def, home, project, &mut warnings));
     }
     attach_lock_sources(&mut items, home, &mut warnings);
-    sort(&mut items, registry);
+    sort(&mut items);
     Scan { items, warnings }
 }
 

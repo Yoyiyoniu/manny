@@ -9,8 +9,8 @@ fn opencode_config_plugins() {
         "{\n  // comentario\n  \"plugins\": [\"*\", \"team.*\", \"opencode-foo\", \"opencode-bar\", \"-opencode-foo\",],\n}\n",
     );
     write(&f.proj.join(".opencode/opencode.json"), r#"{"plugins": ["proj-plugin"]}"#);
-    let items = scan(&f.home, Some(&f.proj)).items;
-    let oc: Vec<_> = items.iter().filter(|i| i.agent == Agent::OpenCode && i.kind == Kind::Plugin).collect();
+    let items = scan(&f.home, Some(&f.proj), &builtin()).items;
+    let oc: Vec<_> = items.iter().filter(|i| i.agent == agent("opencode") && i.kind == Kind::Plugin).collect();
     let names: Vec<_> = oc.iter().map(|i| (i.name.as_str(), i.scope, i.state)).collect();
     assert_eq!(
         names,

@@ -6,17 +6,17 @@ mod registry;
 
 use crate::model::{Agent, Kind, Scope};
 
-pub use claude::claude_plugin_state;
+pub use claude::{claude_plugin_state, installed_plugins};
 pub use cursor::CURSOR_CACHE_NOTE;
-pub use registry::{Registry, current, init};
+pub use registry::{Registry, load};
 #[cfg(test)]
-pub(crate) use registry::{from_defs, load_from};
+pub(crate) use registry::{builtin, from_defs, load_from};
 
 pub struct AgentDef {
     pub agent: Agent,
     pub id: String,
     pub label: String,
-    pub color: String,
+    pub color: Option<String>,
     pub global_base: String,
     pub project_base: String,
     pub locations: Vec<Location>,

@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::AgentDef;
-use crate::model::{Agent, Item, State, Toggle};
+use crate::model::{Item, State, Toggle};
 use crate::scan::{PARK, children, plugin_item, read_dir_sorted, read_manifest, roots};
 
 pub const CURSOR_CACHE_NOTE: &str = "Cursor may re-download this plugin; disabling moves its folder";
@@ -31,7 +31,7 @@ pub(crate) fn cursor_plugins(home: &Path, project: Option<&Path>, warnings: &mut
                 let Some(name) = plugin_dir.file_name().map(|n| n.to_string_lossy().to_string()) else { continue };
                 let toggle = Toggle::Files(vec![plugin_dir.clone()]);
                 let mut item =
-                    plugin_item(Agent::Cursor, scope, format!("Cursor:Plugin:{}", orig.display()), name, plugin_dir, state, toggle);
+                    plugin_item(def.agent, scope, format!("{}:Plugin:{}", def.id, orig.display()), name, plugin_dir, state, toggle);
                 item.source.push(("origin", origin.into()));
                 if origin == "cache" {
                     item.notes.push(CURSOR_CACHE_NOTE.into());
