@@ -24,7 +24,7 @@ El flujo es `main` → `ui` → `scan` → `agents` → `toggle`/`config`/`trash
   - `ClaudePlugin`: edita `enabledPlugins`.
   - `ConfigPlugin`: edita el array `plugins` de un `opencode.json(c)` o de cualquier config definida en el JSON de agentes.
   - `None`: no se puede alternar.
-- `agents.rs` + `agents/<agente>.rs`: aquí está todo lo que es propio de cada agente. `agents/registry.rs` mantiene el `Registry` en tiempo de ejecución: `builtin.json` trae las 9 definiciones por defecto, `parse.rs` lee el JSONC del usuario, `merge.rs` las combina por `id` (global > built-in, proyecto > global) y `paths.rs` decide la ruta del archivo en cada SO (`agents.jsonc` o `agents.json`). `main` llama a `agents::init` antes de abrir la TUI; los tests usan el registry por defecto o uno explícito con `scan_with`.
+- `agents.rs` + `agents/<agente>.rs`: aquí está todo lo que es propio de cada agente. `agents/registry.rs` mantiene el `Registry` en tiempo de ejecución: `builtin.json` trae las definiciones por defecto (Claude Code, OpenCode y Cursor), `parse.rs` lee el JSONC del usuario, `merge.rs` las combina por `id` (global > built-in, proyecto > global) y `paths.rs` decide la ruta del archivo en cada SO (`agents.jsonc` o `agents.json`). `main` carga el registry con `agents::load` y lo pasa a `ui::run`; `App` lo guarda y lo pasa explícito a `scan`, `toggle::apply/delete/bases` y al render. No hay estado global: los tests usan `builtin()` (re-exportado en `fixtures`) o uno propio con `from_defs`/`load_from`.
 
   Cada `AgentDef` tiene sus bases (global y de proyecto), sus `Location`s (`sub`, `via`, `recursive`), un `PluginSpec` (`claude`, `opencode` o `cursor` para los scanners propios, o `folder`/`array` para los agentes definidos por JSON en `agents/generic.rs`), su `color` y sus rutas `detect`. `load` descarta los agentes no instalados: un agente existe si su base global está en el home, su base de proyecto está en el proyecto o alguna ruta `detect` aparece en cualquiera de los dos.
 
@@ -43,15 +43,15 @@ El flujo es `main` → `ui` → `scan` → `agents` → `toggle`/`config`/`trash
   - `theme.rs`: paleta GitHub Dark.
   - `text.rs`: ajuste de texto.
 
-  Solo `ui::run` lee el entorno (`XDG_DATA_HOME`, `EDITOR`) y `agents::init` carga la configuración de agentes desde `main`, para que los tests nunca toquen la papelera ni el home reales.
+  Solo `ui::run` lee el entorno (`XDG_DATA_HOME`, `EDITOR`) y `agents::load` carga la configuración de agentes desde `main`, para que los tests nunca toquen la papelera ni el home reales.
 
 ### Añadir un agente
 
-1. Para un agente popular con definición permanente, añade una entrada a `src/agents/registry/builtin.json` (id, etiqueta, color, bases y locations) y su variante en `Agent::agent_for`. Para uno propio del usuario, basta con el JSON de configuración; no hace falta recompilar.
+1. Para un agente popular con definición permanente, añade una entrada a `src/agents/registry/builtin.json` (id, etiqueta, color, bases y locations). No hace falta tocar código Rust. Para uno propio del usuario, basta con el JSON de configuración; no hace falta recompilar.
 2. Si necesita un scanner de plugins nuevo, amplía `PluginSpec` y `agents/generic.rs` (o `agents/<agente>.rs` si es un formato cerrado propio).
 3. Añade sus tests en `src/agents/registry/tests/` (parse, merge), `src/agents/tests/generic.test.rs` (plugins) y actualiza `every_location_row_is_scanned…` (`scan/tests/locations.test.rs`) si lee carpetas compartidas nuevas.
 
-El `Agent` de un id desconocido es `Agent::Custom(n)`, con `n` asignado en orden de aparición al fusionar el registry. `Agent::label`, `Agent::index` y los colores de la UI se derivan del registry, no de un `match` cerrado.
+`Agent(n)` es la posición del agente en el registry: la asigna `merge::number` al fusionar y otra vez al filtrar los no instalados. La etiqueta y el color se piden al registry (`registry.label(a)`, `registry.color(a)`); en los tests, `fixtures::agent("claude")` resuelve un id del registry por defecto.
 
 ## Reglas
 
