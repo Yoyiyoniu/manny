@@ -178,3 +178,49 @@ fn agent_tab_lists_only_that_agents_locations() {
     assert_eq!(members.len(), 1);
     assert!(members.iter().all(|&m| a.items[m].agent == agent("cursor")));
 }
+
+fn long_skill(f: &Fx, name: &str) {
+    let body: String = (0..80).map(|n| format!("line {n}\n")).collect();
+    write(
+        &f.home.join(format!(".claude/skills/{name}/SKILL.md")),
+        &format!("---\nname: {name}\ndescription: d\n---\n{body}end of skill\n"),
+    );
+}
+
+#[test]
+fn down_past_the_last_agent_scrolls_the_group_detail() {
+    let f = fx();
+    long_skill(&f, "tdd");
+    let mut a = app(&f);
+    select(&mut a, "tdd");
+    press(&mut a, KeyCode::Right);
+    draw(&a);
+    let last = a.members(&a.groups[selected_group(&a)]).len() - 1;
+    for _ in 0..last + 3 {
+        press(&mut a, KeyCode::Down);
+    }
+    assert_eq!((a.detail_sel, a.detail_scroll), (last, 3));
+    for _ in 0..3 {
+        press(&mut a, KeyCode::Up);
+    }
+    assert_eq!((a.detail_sel, a.detail_scroll), (last, 0));
+    press(&mut a, KeyCode::Up);
+    assert_eq!(a.detail_sel, last.saturating_sub(1));
+}
+
+#[test]
+fn group_detail_scroll_stops_at_the_end_of_the_content() {
+    let f = fx();
+    long_skill(&f, "tdd");
+    let mut a = app(&f);
+    select(&mut a, "tdd");
+    press(&mut a, KeyCode::Right);
+    draw(&a);
+    for _ in 0..50 {
+        press(&mut a, KeyCode::PageDown);
+    }
+    assert!(screen(&a).contains("end of skill"), "{}", screen(&a));
+    let bottom = a.detail_scroll;
+    press(&mut a, KeyCode::Up);
+    assert_eq!(a.detail_scroll, bottom - 1);
+}

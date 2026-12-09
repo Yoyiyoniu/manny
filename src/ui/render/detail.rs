@@ -253,7 +253,9 @@ impl App {
             Some(Row::Group(g)) => self.group_detail(&self.groups[g], w),
             r => self.item_at(r).map(|it| self.detail_lines(it, w)).unwrap_or_default(),
         };
-        f.render_widget(Paragraph::new(lines).block(block).scroll((self.detail_scroll, 0)), area);
+        let max = u16::try_from(lines.len()).unwrap_or(u16::MAX).saturating_sub(block.inner(area).height);
+        self.detail_max.set(max);
+        f.render_widget(Paragraph::new(lines).block(block).scroll((self.detail_scroll.min(max), 0)), area);
     }
 }
 

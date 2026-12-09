@@ -129,6 +129,7 @@ pub struct App {
     mode: Mode,
     filter: String,
     detail_scroll: u16,
+    detail_max: Cell<u16>,
     list_offset: Cell<usize>,
     list_area: Cell<Rect>,
     panels: Cell<[Rect; 3]>,

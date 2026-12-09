@@ -174,10 +174,7 @@ impl App {
         match self.focus {
             Focus::Agents => self.move_agent(down),
             Focus::Kinds => {}
-            Focus::Detail => {
-                let step = WHEEL_STEP as u16;
-                self.detail_scroll = if down { self.detail_scroll.saturating_add(step) } else { self.detail_scroll.saturating_sub(step) };
-            }
+            Focus::Detail => self.scroll_detail(down, WHEEL_STEP as u16),
             Focus::List => {
                 let last = self.rows().len().saturating_sub(1);
                 self.move_to(if down { (self.selected + WHEEL_STEP).min(last) } else { self.selected.saturating_sub(WHEEL_STEP) });

@@ -30,8 +30,8 @@ impl App {
             KeyCode::Up if !detail && self.selected == 0 => self.focus = Focus::Kinds,
             KeyCode::Up if detail => self.detail_move(false),
             KeyCode::Down if detail => self.detail_move(true),
-            KeyCode::PageUp if detail => self.detail_scroll = self.detail_scroll.saturating_sub(10),
-            KeyCode::PageDown if detail => self.detail_scroll = self.detail_scroll.saturating_add(10),
+            KeyCode::PageUp if detail => self.scroll_detail(false, 10),
+            KeyCode::PageDown if detail => self.scroll_detail(true, 10),
             KeyCode::Up => self.move_to(self.selected.saturating_sub(1)),
             KeyCode::Down => self.move_to((self.selected + 1).min(rows.len().saturating_sub(1))),
             KeyCode::Tab => self.switch_tab(1),
@@ -65,12 +65,21 @@ impl App {
     }
 
     fn detail_move(&mut self, down: bool) {
-        let Some(Row::Group(g)) = self.rows().get(self.selected).copied() else {
-            self.detail_scroll = if down { self.detail_scroll.saturating_add(1) } else { self.detail_scroll.saturating_sub(1) };
-            return;
+        let last = match self.rows().get(self.selected).copied() {
+            Some(Row::Group(g)) => self.members(&self.groups[g]).len().saturating_sub(1),
+            _ => 0,
         };
-        let last = self.members(&self.groups[g]).len().saturating_sub(1);
-        self.detail_sel = if down { (self.detail_sel + 1).min(last) } else { self.detail_sel.saturating_sub(1) };
+        let scrolls = if down { self.detail_sel >= last } else { self.detail_scroll.min(self.detail_max.get()) > 0 };
+        if scrolls {
+            self.scroll_detail(down, 1);
+        } else {
+            self.detail_sel = if down { self.detail_sel + 1 } else { self.detail_sel.saturating_sub(1) };
+        }
+    }
+
+    pub(super) fn scroll_detail(&mut self, down: bool, step: u16) {
+        let at = self.detail_scroll.min(self.detail_max.get());
+        self.detail_scroll = if down { at.saturating_add(step).min(self.detail_max.get()) } else { at.saturating_sub(step) };
     }
 
     fn selected_member(&self, g: usize) -> Option<usize> {
