@@ -71,6 +71,7 @@ WezTerm, Ghostty, Alacritty and xterm support it).
 | `t` | Enable / disable the selected item | Enable / disable the selected location |
 | `c` | Copy the selected item's path | Copy the selected location's path |
 | `a` | | Enable / disable every location of the item |
+| `r` | Show the file raw, with line numbers, or rendered as Markdown | Same |
 | `Delete` | Delete, after confirming | Delete the selected location, after confirming |
 | `Ctrl+F` | Focus the search bar; searches all tabs (`Enter` keeps the filter, `Esc` clears it) | |
 | `Ctrl+V` or paste | Pastes into the search bar, as one line (`Ctrl+V` reads the clipboard with `wl-paste`, `xclip` or `xsel`) | |
