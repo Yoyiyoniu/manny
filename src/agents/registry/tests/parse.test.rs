@@ -51,3 +51,15 @@ fn invalid_json_is_reported_and_ignored() {
     assert!(defs.is_empty());
     assert_eq!(warnings.len(), 1);
 }
+
+#[test]
+fn icon_comes_from_config_or_defaults_to_robot() {
+    let defs = super::super::parse::agents(
+        &config(r#"{"id":"a","icon":"A","globalBase":".a","projectBase":".a"},{"id":"b","globalBase":".b","projectBase":".b"}"#),
+        Path::new("test.json"),
+        &mut vec![],
+    );
+    let registry = from_defs(defs);
+    assert_eq!(registry.icon(registry.agents[0].agent), "A");
+    assert_eq!(registry.icon(registry.agents[1].agent), "\u{f06a9}");
+}

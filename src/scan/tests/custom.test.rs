@@ -11,6 +11,7 @@ fn custom_agent_definitions_are_scanned_from_their_own_bases() {
         id: "mine".into(),
         label: "Mine".into(),
         color: Some("#123456".into()),
+        icon: None,
         global_base: ".mine".into(),
         project_base: ".mine".into(),
         locations: vec![crate::agents::Location { kind: Kind::Skill, sub: "skills".into(), via: None, recursive: false }],

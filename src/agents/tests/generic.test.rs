@@ -9,6 +9,7 @@ fn def() -> AgentDef {
         id: "mine".into(),
         label: "Mine".into(),
         color: Some("#123456".into()),
+        icon: None,
         global_base: ".mine".into(),
         project_base: ".mine".into(),
         locations: vec![],

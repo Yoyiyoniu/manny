@@ -17,6 +17,7 @@ pub struct AgentDef {
     pub id: String,
     pub label: String,
     pub color: Option<String>,
+    pub icon: Option<String>,
     pub global_base: String,
     pub project_base: String,
     pub locations: Vec<Location>,

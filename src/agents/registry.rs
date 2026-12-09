@@ -8,6 +8,8 @@ use std::path::Path;
 use super::{AgentDef, PluginSpec};
 use crate::model::Agent;
 
+const DEFAULT_ICON: &str = "\u{f06a9}";
+
 pub struct Registry {
     pub agents: Vec<AgentDef>,
     pub warnings: Vec<String>,
@@ -83,6 +85,10 @@ impl Registry {
 
     pub fn color(&self, agent: Agent) -> Option<&str> {
         self.agents.iter().find(|d| d.agent == agent).and_then(|d| d.color.as_deref())
+    }
+
+    pub fn icon(&self, agent: Agent) -> &str {
+        self.agents.iter().find(|d| d.agent == agent).and_then(|d| d.icon.as_deref()).unwrap_or(DEFAULT_ICON)
     }
 
     pub fn scan_plugins(&self, def: &AgentDef, home: &Path, project: Option<&Path>, warnings: &mut Vec<String>) -> Vec<crate::model::Item> {
