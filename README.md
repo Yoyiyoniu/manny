@@ -101,14 +101,19 @@ OpenCode V1 singular folders (`skill/`, `agent/`, `command/`) are not scanned.
 
 ## Configuration
 
-Agent compatibility is data driven. Built-in definitions live inside the binary and can
-be extended or overridden with a JSONC file (comments and trailing commas are allowed;
-`agents.jsonc` wins when both names exist):
+Agent compatibility is data driven. Claude Code, OpenCode and Cursor are built into the
+binary; every other agent lives in a JSONC file you can edit (comments and trailing commas
+are allowed; `agents.jsonc` wins when both names exist):
 
 - Linux: `$XDG_CONFIG_HOME/manny/agents.jsonc` (or `~/.config/manny/agents.jsonc`)
 - macOS: `~/Library/Application Support/manny/agents.jsonc`
 - Windows: `%APPDATA%\manny\agents.jsonc`
 - Project override: `<project>/.manny/agents.jsonc`
+
+On first run, when the global folder has no `agents.jsonc` or `agents.json`, manny creates
+`agents.jsonc` there with Gemini CLI, GitHub Copilot CLI, Windsurf, Cline, Roo Code and
+Kiro. manny never overwrites it. If you delete it, it comes back on the next run: to drop
+those agents, leave `{ "agents": [] }` instead.
 
 `agents.json` works too, in the same folders. Definitions are merged by `id`: the global file overrides built-ins, and the project
 file overrides the global one. Only agents that are actually installed are shown: an
