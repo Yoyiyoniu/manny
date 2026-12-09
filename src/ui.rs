@@ -12,9 +12,10 @@ pub use run::run;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use ratatui::layout::{Position, Rect};
+use ratatui::text::Line;
 
 use crate::agents::Registry;
 use crate::model::{Agent, Item, Kind};
@@ -82,6 +83,14 @@ struct Group {
     members: Vec<usize>,
 }
 
+#[derive(PartialEq)]
+struct ViewerKey {
+    file: PathBuf,
+    width: usize,
+    raw: bool,
+    modified: Option<(SystemTime, u64)>,
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Mark {
     On,
@@ -141,6 +150,7 @@ pub struct App {
     pointer: &'static str,
     selection: Option<Selection>,
     selected_text: RefCell<String>,
+    viewer_cache: RefCell<Option<(ViewerKey, Vec<Line<'static>>)>>,
     sort: Sort,
     status: String,
     tone: Tone,

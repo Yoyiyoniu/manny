@@ -42,6 +42,7 @@ impl App {
             pointer: DEFAULT_POINTER,
             selection: None,
             selected_text: RefCell::default(),
+            viewer_cache: RefCell::default(),
             clipboard: None,
             paste_requested: false,
             toast: None,

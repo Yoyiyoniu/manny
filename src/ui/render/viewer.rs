@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::fs;
 use std::path::Path;
 
@@ -5,9 +6,9 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use tui_markdown::{Options, from_str_with_options};
 
-use super::super::App;
 use super::super::text::{wrap_code, wrap_line};
 use super::super::theme::{BOLD, BORDER, CODE_FENCE, FG_FAINT, MUTED, MarkdownStyle, OVERLAY, RED, TEXT};
+use super::super::{App, ViewerKey};
 
 const BOX_SIDES: [&str; 2] = ["│ ", " │"];
 const CODE_SIDES: [&str; 2] = [" ", " "];
@@ -26,6 +27,23 @@ const FENCE_ALIASES: &[(&str, &str)] = &[
 impl App {
     /// Visor tipo blob de GitHub: markdown renderizado, o con `r` el archivo crudo con números de línea.
     pub(super) fn viewer(&self, file: &Path, w: usize) -> Vec<Line<'static>> {
+        let key = ViewerKey {
+            file: file.to_path_buf(),
+            width: w,
+            raw: self.raw_markdown,
+            modified: fs::metadata(file).and_then(|m| Ok((m.modified()?, m.len()))).ok(),
+        };
+        if let Some((cached, lines)) = self.viewer_cache.borrow().as_ref()
+            && *cached == key
+        {
+            return lines.clone();
+        }
+        let lines = self.render_viewer(file, w);
+        *self.viewer_cache.borrow_mut() = Some((key, lines.clone()));
+        lines
+    }
+
+    fn render_viewer(&self, file: &Path, w: usize) -> Vec<Line<'static>> {
         let border = Style::new().fg(BORDER);
         let text = match fs::read_to_string(file) {
             Ok(t) => t,
@@ -60,7 +78,9 @@ fn markdown_body(text: &str, w: usize) -> Vec<Line<'static>> {
     let mut body = vec![];
     let mut in_code = false;
     for line in from_str_with_options(&text, &options).lines {
-        if let Some((_, lang)) = line.to_string().split_once(CODE_FENCE) {
+        if line.spans.iter().any(|s| s.content.contains(CODE_FENCE)) {
+            let line_text = line.to_string();
+            let lang = line_text.split_once(CODE_FENCE).map_or("", |(_, lang)| lang);
             body.push(if in_code { card_bottom(text_w, card) } else { card_top(lang, text_w, card) });
             in_code = !in_code;
         } else if in_code {
@@ -135,21 +155,21 @@ fn known_fences(text: &str) -> String {
             match (open, mark) {
                 (Some((c, n)), Some(m)) if m == c && run >= n && rest.is_empty() => {
                     open = None;
-                    line.to_string()
+                    Cow::Borrowed(line)
                 }
                 (None, Some(m)) if run >= 3 && !(m == '`' && rest.contains('`')) => {
                     open = Some((m, run));
                     let lang = rest.split_whitespace().next().unwrap_or_default();
                     match FENCE_ALIASES.iter().find(|(from, _)| from.eq_ignore_ascii_case(lang)) {
-                        Some((_, to)) => line.replacen(lang, to, 1),
+                        Some((_, to)) => Cow::Owned(line.replacen(lang, to, 1)),
                         None if lang.is_empty() => {
                             let content = line.trim_end();
-                            format!("{content}{UNLABELED_SHELL}{}", &line[content.len()..])
+                            Cow::Owned(format!("{content}{UNLABELED_SHELL}{}", &line[content.len()..]))
                         }
-                        None => line.to_string(),
+                        None => Cow::Borrowed(line),
                     }
                 }
-                _ => line.to_string(),
+                _ => Cow::Borrowed(line),
             }
         })
         .collect()

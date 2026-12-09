@@ -2,6 +2,7 @@ mod clipboard;
 
 use std::io::{self, stdout};
 use std::path::PathBuf;
+use std::time::Duration;
 
 use crossterm::event::{self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture, Event};
 use crossterm::execute;
@@ -34,22 +35,9 @@ fn event_loop(terminal: &mut DefaultTerminal, app: &mut App) -> io::Result<()> {
         {
             continue;
         }
-        match event::read()? {
-            Event::Key(key) => app.on_key(key),
-            Event::Mouse(mouse) => app.on_mouse(mouse),
-            Event::Paste(text) => app.on_paste(&text),
-            _ => {}
-        }
-        if std::mem::take(&mut app.paste_requested) {
-            match clipboard::read() {
-                Ok(text) => app.on_paste(&text),
-                Err(e) => app.say(Tone::Err, e),
-            }
-        }
-        if let Some(text) = app.clipboard.take()
-            && let Err(e) = clipboard::write(&text)
-        {
-            app.say(Tone::Err, format!("could not copy: {e}"));
+        handle(app, event::read()?);
+        while !app.quit && event::poll(Duration::ZERO)? {
+            handle(app, event::read()?);
         }
         if app.pointer != shown {
             shown = app.pointer;
@@ -57,6 +45,26 @@ fn event_loop(terminal: &mut DefaultTerminal, app: &mut App) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+fn handle(app: &mut App, event: Event) {
+    match event {
+        Event::Key(key) => app.on_key(key),
+        Event::Mouse(mouse) => app.on_mouse(mouse),
+        Event::Paste(text) => app.on_paste(&text),
+        _ => {}
+    }
+    if std::mem::take(&mut app.paste_requested) {
+        match clipboard::read() {
+            Ok(text) => app.on_paste(&text),
+            Err(e) => app.say(Tone::Err, e),
+        }
+    }
+    if let Some(text) = app.clipboard.take()
+        && let Err(e) = clipboard::write(&text)
+    {
+        app.say(Tone::Err, format!("could not copy: {e}"));
+    }
 }
 
 fn set_pointer(shape: &str) -> io::Result<()> {
