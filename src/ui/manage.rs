@@ -34,7 +34,7 @@ impl App {
             match &it.toggle {
                 Toggle::Files(p) => paths.extend(p.iter().cloned()),
                 Toggle::None(_) if it.state == State::Broken => paths.push(it.path.clone()),
-                _ => {}
+                Toggle::None(_) | Toggle::ClaudePlugin { .. } | Toggle::ConfigPlugin { .. } => {}
             }
         }
         paths.sort();

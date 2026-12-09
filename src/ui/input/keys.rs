@@ -94,8 +94,7 @@ impl App {
     fn toggle_detail(&mut self, row: Option<Row>) {
         let Some(Row::Group(g)) = row else { return };
         if let Some(m) = self.selected_member(g) {
-            let item = self.items[m].clone();
-            self.request_toggle_item(&item);
+            self.request_toggle_item(toggle_request(&self.items[m]));
         }
     }
 
@@ -167,14 +166,21 @@ impl App {
     }
 
     fn request_toggle(&mut self, row: Option<Row>) {
-        let Some(item) = self.item_at(row).cloned() else { return };
-        self.request_toggle_item(&item);
+        let Some(request) = self.item_at(row).map(toggle_request) else { return };
+        self.request_toggle_item(request);
     }
 
-    fn request_toggle_item(&mut self, item: &Item) {
-        match &item.toggle {
-            Toggle::None(reason) => self.say(Tone::Warn, reason.clone()),
-            _ => self.mode = Mode::Confirm(item.id.clone(), Action::Toggle),
+    fn request_toggle_item(&mut self, request: Result<String, String>) {
+        match request {
+            Ok(id) => self.mode = Mode::Confirm(id, Action::Toggle),
+            Err(reason) => self.say(Tone::Warn, reason),
         }
+    }
+}
+
+fn toggle_request(item: &Item) -> Result<String, String> {
+    match &item.toggle {
+        Toggle::None(reason) => Err(reason.clone()),
+        Toggle::Files(_) | Toggle::ClaudePlugin { .. } | Toggle::ConfigPlugin { .. } => Ok(item.id.clone()),
     }
 }

@@ -96,7 +96,9 @@ impl App {
             Toggle::Files(moved) => {
                 self.items.iter().filter(|i| matches!(&i.toggle, Toggle::Files(p) if p.iter().any(|x| moved.contains(x)))).collect()
             }
-            _ => self.items.iter().filter(|i| i.id == item.id).collect(),
+            Toggle::ClaudePlugin { .. } | Toggle::ConfigPlugin { .. } | Toggle::None(_) => {
+                self.items.iter().filter(|i| i.id == item.id).collect()
+            }
         }
     }
 
