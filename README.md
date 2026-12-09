@@ -102,14 +102,15 @@ OpenCode V1 singular folders (`skill/`, `agent/`, `command/`) are not scanned.
 ## Configuration
 
 Agent compatibility is data driven. Built-in definitions live inside the binary and can
-be extended or overridden with a JSONC file:
+be extended or overridden with a JSONC file (comments and trailing commas are allowed;
+`agents.jsonc` wins when both names exist):
 
-- Linux: `$XDG_CONFIG_HOME/manny/agents.json` (or `~/.config/manny/agents.json`)
-- macOS: `~/Library/Application Support/manny/agents.json`
-- Windows: `%APPDATA%\manny\agents.json`
-- Project override: `<project>/.manny/agents.json`
+- Linux: `$XDG_CONFIG_HOME/manny/agents.jsonc` (or `~/.config/manny/agents.jsonc`)
+- macOS: `~/Library/Application Support/manny/agents.jsonc`
+- Windows: `%APPDATA%\manny\agents.jsonc`
+- Project override: `<project>/.manny/agents.jsonc`
 
-Definitions are merged by `id`: the global file overrides built-ins, and the project
+`agents.json` works too, in the same folders. Definitions are merged by `id`: the global file overrides built-ins, and the project
 file overrides the global one. Only agents that are actually installed are shown: an
 agent appears when its `globalBase` exists in your home, its `projectBase` exists in the
 project, or any path listed in `detect` exists in either place. `"disabled": true`
@@ -118,6 +119,7 @@ the UI; startup still works. The configuration is read at startup, so restart ma
 after editing it (`F5` only rescans folders).
 
 ```jsonc
+// ~/.config/manny/agents.jsonc
 {
   "agents": [
     {

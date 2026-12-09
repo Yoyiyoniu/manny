@@ -23,8 +23,9 @@ pub fn builtin() -> Registry {
 }
 
 pub fn load(home: &Path, project: Option<&Path>) -> Registry {
-    let project_config = project.map(paths::project);
-    load_from(Some(&paths::global(home)), project_config.as_deref()).installed(home, project)
+    let global = paths::global(home);
+    let project_config = project.and_then(paths::project);
+    load_from(global.as_deref(), project_config.as_deref()).installed(home, project)
 }
 
 pub(crate) fn load_from(global: Option<&Path>, project_config: Option<&Path>) -> Registry {

@@ -1,3 +1,5 @@
+#[path = "tests/config_paths.test.rs"]
+mod config_paths;
 #[path = "tests/installed.test.rs"]
 mod installed;
 #[path = "tests/merge.test.rs"]
