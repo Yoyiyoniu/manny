@@ -31,7 +31,8 @@ bunx @yoyiyoniu/manny
 
 Requirements: Linux (x86_64 or aarch64), macOS (Intel or Apple Silicon) or Windows
 (x86_64), and a terminal with 24-bit color, since the UI draws its own GitHub Dark
-background. On Windows, running the tests needs Developer Mode (or an admin shell) for
+background. Icons need a [Nerd Font](https://www.nerdfonts.com/) (v3); without one they
+show as empty boxes. On Windows, running the tests needs Developer Mode (or an admin shell) for
 the symlink fixtures.
 
 ## Usage
@@ -148,7 +149,8 @@ after editing it (`F5` only rescans folders).
 
 Every field except `id`, `globalBase` and `projectBase` is optional: `label` defaults
 to the id, `color` (hex, used for the tab, the group marker and the detail) defaults to
-white, and `detect` defaults to the two bases. Use `detect` to point at the real
+white, `icon` (one Nerd Font glyph shown before the label in the detail panel) defaults
+to a robot (`󰚩`), and `detect` defaults to the two bases. Use `detect` to point at the real
 installation marker when the agent stores its config elsewhere, for example
 `"detect": [".config/myagent", ".myagent"]`.
 

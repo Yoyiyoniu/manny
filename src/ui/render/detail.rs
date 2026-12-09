@@ -15,11 +15,14 @@ use super::super::{App, Focus, Group, Mark, Row};
 use super::state_marker;
 use crate::model::{Item, Kind, Scope, State};
 
+const DETAILS_TITLE: &str = "\u{f02fd} Details";
+const FILE_TITLE: &str = "\u{f0214} File";
+
 impl App {
     /// Clave en la columna izquierda y el valor ajustado con sangría colgante.
     fn kv(&self, out: &mut Vec<Line<'static>>, k: &str, v: &str, value_style: Style, w: usize) {
         for (n, part) in chunks(v, w.saturating_sub(KEY_W)).into_iter().enumerate() {
-            let label = if n == 0 { format!("{k:<KEY_W$}") } else { " ".repeat(KEY_W) };
+            let label = if n == 0 { key_label(k) } else { " ".repeat(KEY_W) };
             out.push(Line::from(vec![Span::styled(label, MUTED), Span::styled(part, value_style)]));
         }
     }
@@ -39,19 +42,25 @@ impl App {
             out.extend(wrap(d, w).into_iter().map(|l| Line::styled(l, MUTED)));
         }
 
-        Self::section(&mut out, "Details", w);
+        Self::section(&mut out, DETAILS_TITLE, w);
         if let Some(v) = &it.version {
             self.kv(&mut out, "version", v, TEXT, w);
         }
-        self.kv(&mut out, "agent", &self.registry.label(it.agent), Style::new().fg(agent_color(&self.registry, it.agent)), w);
-        self.kv(&mut out, "type", it.kind.label(), TEXT, w);
+        self.kv(
+            &mut out,
+            "agent",
+            &format!("{} {}", self.registry.icon(it.agent), self.registry.label(it.agent)),
+            Style::new().fg(agent_color(&self.registry, it.agent)),
+            w,
+        );
+        self.kv(&mut out, "type", &format!("{} {}", it.kind.icon(), it.kind.label()), TEXT, w);
         self.kv(&mut out, "scope", it.scope.label(), TEXT, w);
         let state = match it.state {
             State::Enabled => pill("● enabled", GREEN_BG, WHITE),
             State::Disabled => pill("○ disabled", FG_FAINT, WHITE),
             State::Broken => pill("✗ broken link", RED_BG, WHITE),
         };
-        out.push(Line::from(vec![Span::styled(format!("{:<KEY_W$}", "state"), MUTED), state]));
+        out.push(Line::from(vec![Span::styled(key_label("state"), MUTED), state]));
 
         Self::section(&mut out, "Location", w);
         self.kv(&mut out, "path", &self.path_text(&it.path), TEXT, w);
@@ -80,7 +89,7 @@ impl App {
             }
         }
         if let Some(file) = &it.main_file {
-            Self::section(&mut out, "File", w);
+            Self::section(&mut out, FILE_TITLE, w);
             out.extend(self.viewer(file, w));
         }
         out
@@ -136,14 +145,14 @@ impl App {
             out.extend(wrap(&d, w).into_iter().map(|l| Line::styled(l, MUTED)));
         }
 
-        Self::section(&mut out, "Details", w);
+        Self::section(&mut out, DETAILS_TITLE, w);
         let mut versions: Vec<String> = members.iter().filter_map(|&m| self.items[m].version.clone()).collect();
         versions.sort();
         versions.dedup();
         if !versions.is_empty() {
             self.kv(&mut out, "version", &versions.join(", "), TEXT, w);
         }
-        self.kv(&mut out, "type", g.kind.label(), TEXT, w);
+        self.kv(&mut out, "type", &format!("{} {}", g.kind.icon(), g.kind.label()), TEXT, w);
         let scope = self.group_scopes(&members).into_iter().map(Scope::label).collect::<Vec<_>>().join(", ");
         self.kv(&mut out, "scope", &scope, TEXT, w);
         let on = members.iter().filter(|&&m| self.items[m].state == State::Enabled).count();
@@ -155,7 +164,7 @@ impl App {
             Mark::Mixed => pill("◐ mixed", RAISED, YELLOW),
             Mark::Broken => pill("✗ broken", RED_BG, WHITE),
         };
-        let mut state = vec![Span::styled(format!("{:<KEY_W$}", "state"), MUTED), badge];
+        let mut state = vec![Span::styled(key_label("state"), MUTED), badge];
         state.push(Span::styled(format!("  {on} enabled · {off} disabled"), MUTED));
         if broken > 0 {
             state.push(Span::styled(format!(" · {broken} broken"), Style::new().fg(RED)));
@@ -176,7 +185,10 @@ impl App {
                 Span::raw(" "),
                 bar,
                 Span::styled(marker, marker_style),
-                Span::styled(format!(" {:<11}", self.registry.label(it.agent)), Style::new().fg(color).add_modifier(name_modifier)),
+                Span::styled(
+                    format!(" {} {:<11}", self.registry.icon(it.agent), self.registry.label(it.agent)),
+                    Style::new().fg(color).add_modifier(name_modifier),
+                ),
             ];
             if let Some(v) = &it.via {
                 line.push(Span::styled(format!(" {v:<10}"), MUTED));
@@ -192,7 +204,10 @@ impl App {
                     out.push(Line::from(vec![
                         Span::raw("  "),
                         Span::styled("–", DIMMED),
-                        Span::styled(format!(" {}  not installed", self.registry.label(agent)), Style::new().fg(FG_FAINT)),
+                        Span::styled(
+                            format!(" {} {}  not installed", self.registry.icon(agent), self.registry.label(agent)),
+                            Style::new().fg(FG_FAINT),
+                        ),
                     ]));
                 }
             }
@@ -224,7 +239,7 @@ impl App {
         if let Some(&m) = members.get(sel)
             && let Some(file) = &self.items[m].main_file
         {
-            Self::section(&mut out, "File", w);
+            Self::section(&mut out, FILE_TITLE, w);
             out.extend(self.viewer(file, w));
         }
         out
@@ -240,4 +255,17 @@ impl App {
         };
         f.render_widget(Paragraph::new(lines).block(block).scroll((self.detail_scroll, 0)), area);
     }
+}
+
+fn key_label(k: &str) -> String {
+    let icon = match k {
+        "version" => "\u{f04fc} ",
+        "agent" => "\u{f06a9} ",
+        "type" => "\u{f0831} ",
+        "scope" => "\u{f04fe} ",
+        "state" => "\u{f0521} ",
+        "locations" => "\u{f034e} ",
+        _ => "",
+    };
+    format!("{:<KEY_W$}", format!("{icon}{k}"))
 }

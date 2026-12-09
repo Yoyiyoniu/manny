@@ -82,8 +82,8 @@ fn enabled_dot_uses_the_agent_color() {
         })
         .unwrap();
     let b = draw(&a);
-    assert_eq!(b[(x - 2, y)].symbol(), "●");
-    assert_eq!(b[(x - 2, y)].fg, crate::ui::theme::agent_color(&builtin(), agent("claude")));
+    assert_eq!(b[(x - 4, y)].symbol(), "●");
+    assert_eq!(b[(x - 4, y)].fg, crate::ui::theme::agent_color(&builtin(), agent("claude")));
 }
 
 #[test]
@@ -137,7 +137,7 @@ fn detail_lists_agents_without_the_skill_as_not_installed() {
     select(&mut a, "cursor-only");
     press(&mut a, KeyCode::Right);
     let s = screen(&a);
-    assert!(s.contains("– Claude Code  not installed") && s.contains("– OpenCode  not installed"), "{s}");
+    assert!(s.contains("– 󰛄 Claude Code  not installed") && s.contains("– 󰅩 OpenCode  not installed"), "{s}");
 }
 
 #[test]

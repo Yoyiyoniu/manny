@@ -8,6 +8,8 @@ use super::super::{App, Focus, Mode, Tone};
 use crate::model::Agent;
 use crate::ui::theme::{ACCENT, BOLD, BORDER, FG_FAINT, GREEN, MUTED, RAISED, RED, TEXT, YELLOW, agent_color, counter, key};
 
+const ALL_ICON: &str = "\u{f003b}";
+
 impl App {
     /// `manny / <proyecto>`, como el `owner / repo` de GitHub.
     pub(super) fn render_crumb(&self, f: &mut Frame, area: Rect) {
@@ -51,7 +53,8 @@ impl App {
         let rows: Vec<ListItem> = counts
             .iter()
             .map(|&(agent, n)| {
-                let label = agent.map_or_else(|| "All".into(), |a| self.registry.label(a));
+                let label =
+                    agent.map_or_else(|| format!("{ALL_ICON} All"), |a| format!("{} {}", self.registry.icon(a), self.registry.label(a)));
                 let style = match agent {
                     Some(a) => Style::new().fg(agent_color(&self.registry, a)).add_modifier(Modifier::BOLD),
                     None => BOLD,

@@ -30,8 +30,14 @@ impl App {
             if selected {
                 block = block.style(Style::new().bg(RAISED));
             }
-            let label = Span::styled(kind.group(), if selected { TEXT } else { MUTED });
-            let line = Line::from(vec![label, Span::raw(" "), counter(self.kind_count(kind))]);
+            let style = if selected { TEXT } else { MUTED };
+            let line = Line::from(vec![
+                Span::styled(kind.icon(), style),
+                Span::raw(" "),
+                Span::styled(kind.group(), style),
+                Span::raw(" "),
+                counter(self.kind_count(kind)),
+            ]);
             f.render_widget(Paragraph::new(line).alignment(Alignment::Center).block(block), tile);
         }
     }

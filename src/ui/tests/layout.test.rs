@@ -70,7 +70,7 @@ fn active_tab_is_raised_and_others_are_flat() {
     let a = app(&f);
     let b = draw(&a);
     let agents = a.panels.get()[0];
-    let label = |row: u16| (agents.x + 2, agents.y + 1 + row);
+    let label = |row: u16| (agents.x + 4, agents.y + 1 + row);
     assert_eq!(b[label(0)].symbol(), "A");
     assert_eq!(b[label(0)].bg, RAISED);
     assert_eq!(b[label(3)].symbol(), "C");

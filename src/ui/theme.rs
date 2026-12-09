@@ -38,7 +38,7 @@ pub(super) const DIMMED: Style = Style::new().fg(FG_FAINT).add_modifier(Modifier
 pub(super) const BOLD: Style = Style::new().fg(FG).add_modifier(Modifier::BOLD);
 pub(super) const TEXT: Style = Style::new().fg(FG);
 /// Ancho de la columna de claves en el detalle.
-pub(super) const KEY_W: usize = 11;
+pub(super) const KEY_W: usize = 13;
 
 /// Texto con relleno de un espacio a cada lado sobre un fondo: contadores, etiquetas y teclas.
 pub(super) fn pill(text: impl std::fmt::Display, bg: Color, fg: Color) -> Span<'static> {

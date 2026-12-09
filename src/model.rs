@@ -97,6 +97,15 @@ impl Kind {
             Kind::Command => "command",
         }
     }
+
+    pub fn icon(self) -> &'static str {
+        match self {
+            Kind::Skill => "\u{f0e7}",
+            Kind::Plugin => "\u{f1e6}",
+            Kind::Agent => "\u{f06a9}",
+            Kind::Command => "\u{f120}",
+        }
+    }
 }
 
 impl Scope {
