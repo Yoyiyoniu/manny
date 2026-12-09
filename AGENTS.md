@@ -37,13 +37,13 @@ El flujo es `main` → `ui` → `scan` → `agents` → `toggle`/`config`/`trash
   `scan/files.rs` se encarga de leer el disco y el frontmatter YAML.
 - `toggle.rs`: desactivar significa "aparcar": `<base>/<ruta>` se mueve a `<base>/.disabled/<ruta>` (`park`/`unpark`). Los movimientos son de todo o nada: antes de mover se comprueba que no haya conflictos, y si un `rename` falla se deshace lo que ya se movió. Borrar manda a la papelera del sistema (`trash.rs`: freedesktop en Unix, `~/.Trash` en macOS, Papelera de reciclaje en Windows) con la misma garantía de deshacer donde la plataforma lo permite.
 - `config.rs`: edita JSON/JSONC en el sitio con el CST de `jsonc-parser`. Así solo cambia el valor tocado y se conservan los comentarios y el formato. Si el archivo no es JSON válido, no se escribe nada.
-- `ui.rs` + `ui/`: contiene el estado `App`, el bucle de eventos y la apertura de `$EDITOR`. Se reparte así:
+- `ui.rs` + `ui/`: contiene el estado `App` y el bucle de eventos. Se reparte así:
   - `input.rs`: teclas.
   - `render.rs`: dibujo.
   - `theme.rs`: paleta GitHub Dark.
   - `text.rs`: ajuste de texto.
 
-  Solo `ui::run` lee el entorno (`XDG_DATA_HOME`, `EDITOR`) y `agents::load` carga la configuración de agentes desde `main`, para que los tests nunca toquen la papelera ni el home reales.
+  Solo `ui::run` lee el entorno (`XDG_DATA_HOME`) y `agents::load` carga la configuración de agentes desde `main`, para que los tests nunca toquen la papelera ni el home reales.
 
 ### Añadir un agente
 

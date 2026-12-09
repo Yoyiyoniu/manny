@@ -62,10 +62,11 @@ WezTerm, Ghostty, Alacritty and xterm support it).
 | --- | --- | --- |
 | `↑` `↓` | Move (in the agents panel: change agent) | Move through the agents of the selected item |
 | `Tab` `Shift+Tab` | Next / previous tab | Next / previous tab |
-| `Enter` | Open the agents panel or expand a plugin | Open the selected location in `$EDITOR` |
+| `Enter` | Open the agents panel or expand a plugin | |
 | `→` `←` | Move between the agents, list and detail panels | Back to the list |
 | `s` | Sort by name, state or scope | |
-| `Space` | Open the agents panel (plugins still toggle) | Enable / disable the selected location |
+| `t` | Enable / disable the selected item | Enable / disable the selected location |
+| `c` | Copy the selected item's path | Copy the selected location's path |
 | `a` | | Enable / disable every location of the item |
 | `Delete` | Delete, after confirming | Delete the selected location, after confirming |
 | `Ctrl+F` | Focus the search bar; searches all tabs (`Enter` keeps the filter, `Esc` clears it) | |
