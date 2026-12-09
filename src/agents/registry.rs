@@ -2,6 +2,7 @@ mod merge;
 mod parse;
 mod paths;
 
+use std::io::Write;
 use std::path::Path;
 
 use super::{AgentDef, PluginSpec};
@@ -20,9 +21,13 @@ pub fn builtin() -> Registry {
 }
 
 pub fn load(home: &Path, project: Option<&Path>) -> Registry {
-    let global = paths::global(home);
+    let dir = paths::global_dir(home);
+    let seed_warning = seed_config(&dir).err();
+    let global = paths::find_config(&dir);
     let project_config = project.and_then(paths::project);
-    load_from(global.as_deref(), project_config.as_deref()).installed(home, project)
+    let mut registry = load_from(global.as_deref(), project_config.as_deref()).installed(home, project);
+    registry.warnings.extend(seed_warning);
+    registry
 }
 
 pub(crate) fn load_from(global: Option<&Path>, project_config: Option<&Path>) -> Registry {
@@ -89,6 +94,19 @@ impl Registry {
             None => vec![],
         }
     }
+}
+
+fn seed_config(dir: &Path) -> Result<(), String> {
+    if paths::find_config(dir).is_some() {
+        return Ok(());
+    }
+    let file = dir.join("agents.jsonc");
+    create_starter(dir, &file).map_err(|e| format!("{}: {e}", file.display()))
+}
+
+fn create_starter(dir: &Path, file: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    std::fs::OpenOptions::new().write(true).create_new(true).open(file)?.write_all(include_bytes!("registry/starter.jsonc"))
 }
 
 fn builtin_defs(warnings: &mut Vec<String>) -> Vec<AgentDef> {

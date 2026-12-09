@@ -1,0 +1,73 @@
+{
+	"agents": [
+		{
+			"id": "gemini",
+			"label": "Gemini CLI",
+			"color": "#4285f4",
+			"globalBase": ".gemini",
+			"projectBase": ".gemini",
+			"locations": [
+				{ "kind": "skill", "sub": "skills" },
+				{ "kind": "skill", "sub": "skills", "via": ".agents" }
+			]
+		},
+		{
+			"id": "copilot",
+			"label": "GitHub Copilot CLI",
+			"color": "#a371f7",
+			"globalBase": ".copilot",
+			"projectBase": ".github",
+			"locations": [
+				{ "kind": "skill", "sub": "skills" },
+				{ "kind": "skill", "sub": "skills", "via": ".agents" },
+				{ "kind": "skill", "sub": "skills", "via": ".claude" }
+			]
+		},
+		{
+			"id": "windsurf",
+			"label": "Windsurf",
+			"color": "#3fb950",
+			"globalBase": ".codeium/windsurf",
+			"projectBase": ".windsurf",
+			"locations": [
+				{ "kind": "skill", "sub": "skills" },
+				{ "kind": "skill", "sub": "skills", "via": ".agents" }
+			]
+		},
+		{
+			"id": "cline",
+			"label": "Cline",
+			"color": "#f778ba",
+			"globalBase": ".cline",
+			"projectBase": ".cline",
+			"locations": [
+				{ "kind": "skill", "sub": "skills" },
+				{ "kind": "skill", "sub": "skills", "via": ".agents" },
+				{ "kind": "skill", "sub": "skills", "via": ".clinerules" },
+				{ "kind": "skill", "sub": "skills", "via": ".claude" }
+			]
+		},
+		{
+			"id": "roo",
+			"label": "Roo Code",
+			"color": "#ff7b72",
+			"globalBase": ".roo",
+			"projectBase": ".roo",
+			"locations": [
+				{ "kind": "skill", "sub": "skills" },
+				{ "kind": "skill", "sub": "skills", "via": ".agents" }
+			]
+		},
+		{
+			"id": "kiro",
+			"label": "Kiro",
+			"color": "#d29922",
+			"globalBase": ".kiro",
+			"projectBase": ".kiro",
+			"locations": [
+				{ "kind": "skill", "sub": "skills" },
+				{ "kind": "skill", "sub": "skills", "via": ".agents" }
+			]
+		}
+	]
+}

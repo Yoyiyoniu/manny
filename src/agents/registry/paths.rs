@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-pub(super) fn global(home: &Path) -> Option<PathBuf> {
+pub(super) fn global_dir(home: &Path) -> PathBuf {
     #[cfg(target_os = "linux")]
     let dir = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home.join(".config"));
     #[cfg(target_os = "macos")]
@@ -10,7 +10,7 @@ pub(super) fn global(home: &Path) -> Option<PathBuf> {
     #[cfg(windows)]
     let dir = std::env::var_os("APPDATA").map(PathBuf::from).filter(|p| p.is_absolute()).unwrap_or_else(|| home.join("AppData/Roaming"));
 
-    find_config(&dir.join("manny"))
+    dir.join("manny")
 }
 
 pub(super) fn project(project: &Path) -> Option<PathBuf> {

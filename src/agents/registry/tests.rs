@@ -6,6 +6,8 @@ mod installed;
 mod merge;
 #[path = "tests/parse.test.rs"]
 mod parse;
+#[path = "tests/seed.test.rs"]
+mod seed;
 
 use super::*;
 use std::path::Path;
