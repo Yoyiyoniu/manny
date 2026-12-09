@@ -6,6 +6,8 @@ mod delete;
 mod detail;
 #[path = "tests/group.test.rs"]
 mod group;
+#[path = "tests/kinds.test.rs"]
+mod kinds;
 #[path = "tests/layout.test.rs"]
 mod layout;
 #[path = "tests/list.test.rs"]
@@ -75,17 +77,21 @@ fn app(f: &Fx) -> App {
     App::new(f.home.clone(), Some(f.proj.clone()), builtin())
 }
 
-/// Selecciona la primera fila cuyo elemento se llama `name`.
+/// Cambia al tipo que contiene `name` y selecciona su primera fila.
 fn select(app: &mut App, name: &str) {
-    let rows = app.rows();
-    app.selected = rows
-        .iter()
-        .position(|r| match *r {
+    for kind in Kind::ALL {
+        app.kind = kind;
+        let found = app.rows().iter().position(|r| match *r {
             Row::Group(g) => app.groups[g].name == name,
             Row::Item(i) => app.items[i].name == name,
-            _ => false,
-        })
-        .unwrap_or_else(|| panic!("{name} not visible"));
+            Row::Child(..) => false,
+        });
+        if let Some(i) = found {
+            app.selected = i;
+            return;
+        }
+    }
+    panic!("{name} not visible");
 }
 
 fn selected_group(app: &App) -> usize {

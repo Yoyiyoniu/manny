@@ -3,8 +3,9 @@ use std::time::Instant;
 use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::{Margin, Position, Rect};
 
-use super::super::{App, Focus, Mode, Row, Selection, tab_agents};
+use super::super::{App, Focus, Mode, Selection, tab_agents};
 use super::DEFAULT_POINTER;
+use crate::model::Kind;
 
 const WHEEL_STEP: usize = 5;
 const MIN_PANEL: u16 = 10;
@@ -60,6 +61,7 @@ impl App {
         let at = Position::new(column, row);
         let [agents, list, detail] = self.panels.get();
         let clickable = self.agent_row_at(at).is_some()
+            || self.tile_at(at).is_some()
             || self.list_row_at(at).is_some()
             || [(agents, Focus::Agents), (list, Focus::List), (detail, Focus::Detail)]
                 .into_iter()
@@ -72,6 +74,8 @@ impl App {
         let [agents, list, detail] = self.panels.get();
         if agents.contains(at) {
             self.focus = Focus::Agents;
+        } else if self.tile_at(at).is_some() {
+            self.focus = Focus::Kinds;
         } else if list.contains(at) {
             self.focus = Focus::List;
         } else if detail.contains(at) {
@@ -87,6 +91,10 @@ impl App {
         let agents = self.panels.get()[0];
         let tab = at.y.checked_sub(agents.y + 1)? as usize;
         (agents.contains(at) && tab < tab_agents(&self.registry).count()).then_some(tab)
+    }
+
+    fn tile_at(&self, at: Position) -> Option<usize> {
+        self.tiles.get().iter().position(|tile| tile.contains(at))
     }
 
     fn list_row_at(&self, at: Position) -> Option<usize> {
@@ -144,6 +152,9 @@ impl App {
             if let Some(tab) = self.agent_row_at(at) {
                 self.set_tab(tab);
             }
+        } else if let Some(tile) = self.tile_at(at) {
+            self.focus = Focus::Kinds;
+            self.set_kind(Kind::ALL[tile]);
         } else if list.contains(at) {
             self.focus = Focus::List;
             self.click_row(at);
@@ -153,11 +164,8 @@ impl App {
     }
 
     fn click_row(&mut self, at: Position) {
-        let Some(index) = self.list_row_at(at) else { return };
-        let clicked = self.rows()[index];
-        self.move_to(index);
-        if matches!(clicked, Row::Header(..)) {
-            self.enter(Some(clicked));
+        if let Some(index) = self.list_row_at(at) {
+            self.move_to(index);
         }
     }
 
@@ -165,6 +173,7 @@ impl App {
         self.selection = None;
         match self.focus {
             Focus::Agents => self.move_agent(down),
+            Focus::Kinds => {}
             Focus::Detail => {
                 let step = WHEEL_STEP as u16;
                 self.detail_scroll = if down { self.detail_scroll.saturating_add(step) } else { self.detail_scroll.saturating_sub(step) };

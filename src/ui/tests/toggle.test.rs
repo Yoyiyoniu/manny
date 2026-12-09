@@ -5,7 +5,6 @@ fn t_toggles_the_selected_location_without_leaving_the_list() {
     let f = fx();
     write(&f.home.join(".claude/agents/reviewer.md"), "");
     let mut a = app(&f);
-    a.collapsed.clear();
     select(&mut a, "reviewer");
     press(&mut a, KeyCode::Char('t'));
     assert!(matches!(a.mode, Mode::Confirm(_, Action::Toggle)));
@@ -62,7 +61,6 @@ fn cursor_cache_plugin_confirmation_repeats_the_note() {
     std::fs::create_dir_all(f.home.join(".cursor/plugins/cache/cursor-public/figma/abc")).unwrap();
     let mut a = app(&f);
     a.tab = 3;
-    a.collapsed.clear();
     select(&mut a, "figma");
     press(&mut a, KeyCode::Char('t'));
     assert!(screen(&a).contains("Cursor may re-download"), "{}", screen(&a));

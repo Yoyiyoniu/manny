@@ -5,7 +5,6 @@ fn delete_asks_then_moves_to_trash() {
     let f = fx();
     write(&f.home.join(".claude/agents/reviewer.md"), "");
     let mut a = app(&f);
-    a.collapsed.clear();
     select(&mut a, "reviewer");
     press(&mut a, KeyCode::Delete);
     assert!(matches!(a.mode, Mode::Confirm(_, Action::Delete)));
@@ -30,7 +29,6 @@ fn plugin_children_cannot_be_deleted() {
     write(&f.home.join(".config/opencode/plugins/ponytail/skills/review/SKILL.md"), "---\nname: review\n---\n");
     let mut a = app(&f);
     a.tab = 2;
-    a.collapsed.clear();
     select(&mut a, "ponytail");
     press(&mut a, KeyCode::Enter);
     a.selected = a.rows().iter().position(|r| matches!(r, Row::Child(..))).unwrap();

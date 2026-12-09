@@ -12,11 +12,22 @@ impl App {
         let row = rows.get(self.selected).copied();
         let detail = self.focus == Focus::Detail;
         let agents = self.focus == Focus::Agents;
+        let kinds = self.focus == Focus::Kinds;
+        let tile = Kind::ALL.iter().position(|&k| k == self.kind).unwrap_or(0);
         match code {
             KeyCode::Up if agents => self.move_agent(false),
             KeyCode::Down if agents => self.move_agent(true),
-            KeyCode::Right | KeyCode::Enter if agents => self.focus = Focus::List,
-            KeyCode::Char('t') | KeyCode::Char('c') | KeyCode::Delete if agents => {}
+            KeyCode::Right | KeyCode::Enter if agents => self.focus = Focus::Kinds,
+            KeyCode::Char('t') | KeyCode::Char('c') | KeyCode::Delete if agents || kinds => {}
+            KeyCode::Left if kinds && tile % 2 == 0 => self.focus = Focus::Agents,
+            KeyCode::Down if kinds && tile >= 2 => self.focus = Focus::List,
+            KeyCode::Enter if kinds => self.focus = Focus::List,
+            KeyCode::Left if kinds => self.set_kind(Kind::ALL[tile - 1]),
+            KeyCode::Right if kinds && tile % 2 == 0 => self.set_kind(Kind::ALL[tile + 1]),
+            KeyCode::Up if kinds && tile >= 2 => self.set_kind(Kind::ALL[tile - 2]),
+            KeyCode::Down if kinds => self.set_kind(Kind::ALL[tile + 2]),
+            KeyCode::Up | KeyCode::Right if kinds => {}
+            KeyCode::Up if !detail && self.selected == 0 => self.focus = Focus::Kinds,
             KeyCode::Up if detail => self.detail_move(false),
             KeyCode::Down if detail => self.detail_move(true),
             KeyCode::PageUp if detail => self.detail_scroll = self.detail_scroll.saturating_sub(10),
@@ -116,6 +127,11 @@ impl App {
         self.move_to(0);
     }
 
+    pub(super) fn set_kind(&mut self, kind: Kind) {
+        self.kind = kind;
+        self.move_to(0);
+    }
+
     pub(super) fn move_agent(&mut self, down: bool) {
         let last = tab_agents(&self.registry).count() - 1;
         self.set_tab(if down { (self.tab + 1).min(last) } else { self.tab.saturating_sub(1) });
@@ -123,12 +139,6 @@ impl App {
 
     pub(super) fn enter(&mut self, row: Option<Row>) {
         match row {
-            Some(Row::Header(k, _)) => {
-                let group = (self.agent(), k);
-                if !self.collapsed.remove(&group) {
-                    self.collapsed.insert(group);
-                }
-            }
             Some(Row::Group(_)) => {
                 self.focus = Focus::Detail;
                 self.detail_sel = 0;

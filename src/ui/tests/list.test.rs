@@ -23,9 +23,6 @@ fn plugins_expand_with_indented_children() {
     write(&f.home.join(".config/opencode/plugins/ponytail/skills/review/SKILL.md"), "---\nname: review\n---\n");
     let mut a = app(&f);
     a.tab = 2;
-    let header = a.rows().iter().position(|r| matches!(r, Row::Header(Kind::Plugin, _))).unwrap();
-    a.selected = header;
-    press(&mut a, KeyCode::Enter); // expande el grupo Plugins
     select(&mut a, "ponytail");
     press(&mut a, KeyCode::Enter); // expande el plugin
     assert!(a.rows().iter().any(|r| matches!(r, Row::Child(..))));
@@ -53,7 +50,7 @@ fn tab_cycles_and_focus_moves_to_detail() {
     press(&mut a, KeyCode::Down);
     assert_eq!((a.tab, a.focus), (1, Focus::Agents));
     press(&mut a, KeyCode::Right);
-    assert_eq!(a.focus, Focus::List);
+    assert_eq!(a.focus, Focus::Kinds);
 }
 
 #[test]

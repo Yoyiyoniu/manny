@@ -5,6 +5,7 @@ mod mouse;
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 use super::{Action, App, Focus, Mode};
+use crate::model::Kind;
 
 pub(super) const DEFAULT_POINTER: &str = "default";
 
@@ -54,6 +55,7 @@ impl App {
                     KeyCode::Esc => self.clear_filter(),
                     _ => return,
                 }
+                self.jump_to_results();
                 self.selected = 0;
                 self.detail_scroll = 0;
             }
@@ -70,7 +72,16 @@ impl App {
         let printable = text.replace(char::is_control, " ");
         let words: Vec<&str> = printable.split_whitespace().collect();
         self.filter.push_str(&words.join(" "));
+        self.jump_to_results();
         self.move_to(0);
+    }
+
+    fn jump_to_results(&mut self) {
+        if self.kind_count(self.kind) == 0
+            && let Some(kind) = Kind::ALL.into_iter().find(|&k| self.kind_count(k) > 0)
+        {
+            self.kind = kind;
+        }
     }
 
     pub(super) fn clear_filter(&mut self) {

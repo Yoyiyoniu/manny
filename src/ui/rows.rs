@@ -31,44 +31,41 @@ impl App {
     }
 
     pub(super) fn rows(&self) -> Vec<Row> {
-        let agent = self.agent();
-        let filtering = !self.filter.is_empty();
-        let mut out = vec![];
-        for kind in Kind::ALL {
-            let mut groups: Vec<(usize, Vec<usize>)> = (0..self.groups.len())
-                .filter(|&g| self.groups[g].kind == kind)
-                .map(|g| (g, self.members(&self.groups[g])))
-                .filter(|(g, members)| !members.is_empty() && self.group_matches(&self.groups[*g]))
-                .collect();
-            groups.sort_by_cached_key(|(g, members)| self.group_sort_key(&self.groups[*g], members));
-            let mut items: Vec<usize> = if kind == Kind::Plugin {
-                (0..self.items.len())
-                    .filter(|&n| {
-                        let i = &self.items[n];
-                        i.kind == Kind::Plugin && self.in_tab(i) && self.matches(i)
-                    })
-                    .collect()
-            } else {
-                vec![]
-            };
-            items.sort_by_cached_key(|&n| self.sort_key(&self.items[n]));
-            let count = groups.len() + items.len();
-            if filtering && count == 0 {
-                continue;
-            }
-            out.push(Row::Header(kind, count));
-            if !filtering && self.collapsed.contains(&(agent, kind)) {
-                continue;
-            }
-            out.extend(groups.into_iter().map(|(g, _)| Row::Group(g)));
-            for i in items {
-                out.push(Row::Item(i));
-                if self.expanded.contains(&self.items[i].id) {
-                    out.extend((0..self.items[i].children.len()).map(|c| Row::Child(i, c)));
-                }
+        let (groups, items) = self.kind_rows(self.kind);
+        let mut out: Vec<Row> = groups.into_iter().map(Row::Group).collect();
+        for i in items {
+            out.push(Row::Item(i));
+            if self.expanded.contains(&self.items[i].id) {
+                out.extend((0..self.items[i].children.len()).map(|c| Row::Child(i, c)));
             }
         }
         out
+    }
+
+    pub(super) fn kind_count(&self, kind: Kind) -> usize {
+        let (groups, items) = self.kind_rows(kind);
+        groups.len() + items.len()
+    }
+
+    fn kind_rows(&self, kind: Kind) -> (Vec<usize>, Vec<usize>) {
+        let mut groups: Vec<(usize, Vec<usize>)> = (0..self.groups.len())
+            .filter(|&g| self.groups[g].kind == kind)
+            .map(|g| (g, self.members(&self.groups[g])))
+            .filter(|(g, members)| !members.is_empty() && self.group_matches(&self.groups[*g]))
+            .collect();
+        groups.sort_by_cached_key(|(g, members)| self.group_sort_key(&self.groups[*g], members));
+        let mut items: Vec<usize> = if kind == Kind::Plugin {
+            (0..self.items.len())
+                .filter(|&n| {
+                    let i = &self.items[n];
+                    i.kind == Kind::Plugin && self.in_tab(i) && self.matches(i)
+                })
+                .collect()
+        } else {
+            vec![]
+        };
+        items.sort_by_cached_key(|&n| self.sort_key(&self.items[n]));
+        (groups.into_iter().map(|(g, _)| g).collect(), items)
     }
 
     fn sort_key(&self, item: &Item) -> (u8, String) {

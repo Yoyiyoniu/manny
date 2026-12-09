@@ -6,7 +6,7 @@ fn starts_on_all_with_tabs_groups_and_markers() {
     skill(&f.home.join(".claude/skills"), "tdd");
     let a = App::new(f.home.clone(), Some(f.home.join("proj")), builtin());
     let s = screen(&a);
-    for want in ["All  1 ", "Claude Code", "OpenCode", "Cursor", "▾ Skills  1 ", "● tdd [G]", "▸ Plugins  0 ", " c ", "copy"] {
+    for want in ["All  1 ", "Claude Code", "OpenCode", "Cursor", "Skills  1 ", "● tdd [G]", "Plugins  0 ", " c ", "copy"] {
         assert!(s.contains(want), "falta {want:?} en\n{s}");
     }
     assert!(s.contains("manny / ~/proj"), "raíz de proyecto en la barra\n{s}");

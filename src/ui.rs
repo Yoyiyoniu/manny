@@ -33,6 +33,7 @@ enum Tone {
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Focus {
     Agents,
+    Kinds,
     List,
     Detail,
 }
@@ -65,10 +66,9 @@ struct Selection {
     head: Position,
 }
 
-/// Una fila visible de la lista: cabecera de grupo, elemento o hijo de plugin.
+/// Una fila visible de la lista: grupo, elemento o hijo de plugin.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Row {
-    Header(Kind, usize),
     Group(usize),
     Item(usize),
     Child(usize, usize),
@@ -121,7 +121,7 @@ pub struct App {
     items: Vec<Item>,
     groups: Vec<Group>,
     tab: usize,
-    collapsed: HashSet<(Option<Agent>, Kind)>,
+    kind: Kind,
     expanded: HashSet<String>,
     selected: usize,
     detail_sel: usize,
@@ -132,6 +132,7 @@ pub struct App {
     list_offset: Cell<usize>,
     list_area: Cell<Rect>,
     panels: Cell<[Rect; 3]>,
+    tiles: Cell<[Rect; 4]>,
     clear_search: Cell<Option<Rect>>,
     split: [u16; 2],
     dragging: Option<usize>,

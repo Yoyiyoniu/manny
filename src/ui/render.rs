@@ -1,5 +1,6 @@
 mod chrome;
 mod detail;
+mod kinds;
 mod list;
 mod overlay;
 mod viewer;
@@ -31,6 +32,8 @@ impl App {
         let [agents_area, list_area, detail_area] = panels;
         let rows = self.rows();
         self.render_agents(f, agents_area, &counts);
+        let [kinds_area, list_area] = Layout::vertical([Constraint::Length(kinds::HEIGHT), Constraint::Min(0)]).areas(list_area);
+        self.render_kinds(f, kinds_area);
         self.render_list(f, list_area, &rows);
         self.render_detail(f, detail_area, &rows);
         self.render_footer(f, foot);

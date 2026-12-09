@@ -77,7 +77,8 @@ impl App {
             (Mode::Normal, Focus::Detail) => {
                 &[("↑↓", "agent"), ("t", "toggle"), ("c", "copy"), ("a", "all"), ("PgUp/PgDn", "scroll"), ("←", "back"), ("q", "quit")]
             }
-            (Mode::Normal, Focus::Agents) => &[("↑↓", "agent"), ("→", "list"), ("q", "quit")],
+            (Mode::Normal, Focus::Agents) => &[("↑↓", "agent"), ("→", "types"), ("q", "quit")],
+            (Mode::Normal, Focus::Kinds) => &[("←→↑↓", "type"), ("Enter", "list"), ("q", "quit")],
             (Mode::Normal, Focus::List) => &[
                 ("Tab", "agent"),
                 ("Enter", "open"),

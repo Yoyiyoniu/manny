@@ -35,7 +35,6 @@ fn detail_of_config_plugin_shows_config_path_without_content() {
     write(&f.home.join(".config/opencode/opencode.jsonc"), "{\"plugins\": [\"opencode-foo\"]}");
     let mut a = app(&f);
     a.tab = 2;
-    a.collapsed.clear();
     select(&mut a, "opencode-foo");
     let s = screen(&a);
     assert!(s.contains("~/.config/opencode/opencode.jsonc"), "{s}");
@@ -43,11 +42,12 @@ fn detail_of_config_plugin_shows_config_path_without_content() {
 }
 
 #[test]
-fn plugin_header_summary_counts_only_plugins() {
+fn plugin_tile_summary_counts_only_plugins() {
     let f = fx();
     skill(&f.home.join(".claude/skills"), "tdd");
     let mut a = app(&f);
-    a.selected = a.rows().iter().position(|r| matches!(r, Row::Header(Kind::Plugin, _))).unwrap();
+    a.kind = Kind::Plugin;
+    a.focus = Focus::Kinds;
     let s = screen(&a);
     assert!(s.contains("● 0 enabled"), "{s}");
 }

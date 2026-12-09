@@ -7,25 +7,15 @@ use ratatui::widgets::{HighlightSpacing, List, ListItem, ListState, Scrollbar, S
 use super::super::{App, Focus, Group, Mark, Row};
 use super::state_marker;
 use crate::model::{Item, State};
-use crate::ui::theme::{ACCENT, BOLD, BORDER, DIMMED, FG_FAINT, FG_MUTED, GREEN, MUTED, RAISED, RED, TEXT, YELLOW, agent_color, counter};
+use crate::ui::theme::{ACCENT, BORDER, DIMMED, FG_FAINT, FG_MUTED, GREEN, MUTED, RAISED, RED, TEXT, YELLOW, agent_color};
 
 const SCROLL_PADDING: usize = 5;
 
 impl App {
     pub(super) fn render_list(&self, f: &mut Frame, area: Rect, rows: &[Row]) {
-        let filtering = !self.filter.is_empty();
         let list_items: Vec<ListItem> = rows
             .iter()
             .map(|r| match *r {
-                Row::Header(k, n) => {
-                    let open = filtering || !self.collapsed.contains(&(self.agent(), k));
-                    ListItem::new(Line::from(vec![
-                        Span::styled(if open { "▾ " } else { "▸ " }, MUTED),
-                        Span::styled(k.group(), BOLD),
-                        Span::raw(" "),
-                        counter(n),
-                    ]))
-                }
                 Row::Group(g) => {
                     let group = &self.groups[g];
                     let members = self.members(group);

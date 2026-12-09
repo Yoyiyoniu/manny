@@ -6,14 +6,13 @@ use std::time::Duration;
 use ratatui::layout::Rect;
 
 use super::input::DEFAULT_POINTER;
-use super::{App, Focus, Mode, Row, Sort, TOAST_TIME, Tone, group_items, tab_agents};
+use super::{App, Focus, Mode, Row, Sort, TOAST_TIME, Tone, group_items};
 use crate::agents::Registry;
 use crate::model::{Agent, Item, Kind, Toggle, tilde};
 use crate::scan::scan;
 
 impl App {
     pub fn new(home: PathBuf, project: Option<PathBuf>, registry: Registry) -> App {
-        let collapsed = tab_agents(&registry).flat_map(|a| [Kind::Plugin, Kind::Agent, Kind::Command].map(|k| (a, k))).collect();
         let trash = crate::trash::default_dir(&home);
         let mut app = App {
             trash,
@@ -23,7 +22,7 @@ impl App {
             items: vec![],
             groups: vec![],
             tab: 0,
-            collapsed,
+            kind: Kind::Skill,
             expanded: HashSet::new(),
             selected: 0,
             detail_sel: 0,
@@ -34,6 +33,7 @@ impl App {
             list_offset: Cell::new(0),
             list_area: Cell::new(Rect::ZERO),
             panels: Cell::new([Rect::ZERO; 3]),
+            tiles: Cell::new([Rect::ZERO; 4]),
             clear_search: Cell::new(None),
             split: [20, 55],
             dragging: None,
@@ -104,7 +104,6 @@ impl App {
 
     fn row_id(&self, r: Row) -> String {
         match r {
-            Row::Header(k, _) => format!("header:{k:?}"),
             Row::Group(g) => self.groups[g].id.clone(),
             Row::Item(i) => self.items[i].id.clone(),
             Row::Child(i, c) => self.items[i].children[c].id.clone(),
@@ -117,7 +116,7 @@ impl App {
 
     pub(super) fn item_at(&self, r: Option<Row>) -> Option<&Item> {
         match r? {
-            Row::Header(..) | Row::Group(_) => None,
+            Row::Group(_) => None,
             Row::Item(i) => Some(&self.items[i]),
             Row::Child(i, c) => Some(&self.items[i].children[c]),
         }
